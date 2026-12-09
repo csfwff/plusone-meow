@@ -41,6 +41,15 @@ data class EpicSelectors(
 data class EpicTexts(
     @SerialName("inLibrary") val inLibrary: List<String> = listOf("已在库中", "在游戏库中查看"),
     @SerialName("success") val success: List<String> = listOf("感谢", "收据", "订单确认"),
+    /**
+     * CTA 的文案兜底。
+     *
+     * 2026-12-09 真机实测：`[data-testid="purchase-cta-button"]` 在 `petit-planet-5f821d`
+     * 的页面上**已经不存在**了（页面照常渲染「获取」）。选择器外置就是为了这种事，
+     * 但外置解决不了"线上已经变了"，所以保留文案兜底，并同时准备中英两套。
+     * 文案只用来**兜底**，命中后仍要求元素可见且未 disabled。
+     */
+    @SerialName("get") val get: List<String> = listOf("获取", "立即获取", "Get"),
 )
 
 @Serializable

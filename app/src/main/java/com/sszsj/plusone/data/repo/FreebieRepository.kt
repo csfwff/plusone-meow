@@ -66,7 +66,23 @@ class FreebieRepository(
     private val mutex = Mutex()
 
     suspend fun refresh(force: Boolean = false) = mutex.withLock {
-        if (_sync.value.inProgress) return@withLock
+        try {
+            refreshInternal(force)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // 兜底：同步过程中的任何意外都不该让 App 崩掉，只降级成一条错误提示
+            _sync.value = SyncState(
+                inProgress = false,
+                updatedAt = settings.state.value.lastSyncAt.takeIf { it > 0 },
+                error = listOf("同步异常：${error.message ?: error::class.simpleName}"),
+                usingSeedData = dao.count() > 0,
+            )
+        }
+    }
+
+    private suspend fun refreshInternal(force: Boolean) {
+        if (_sync.value.inProgress) return
         _sync.value = _sync.value.copy(inProgress = true, error = emptyList())
 
         val current = settings.state.value
@@ -81,7 +97,7 @@ class FreebieRepository(
                 usingSeedData = true,
                 placeholder = true,
             )
-            return@withLock
+            return
         }
 
         if (endpoints.isEmpty()) {
@@ -92,7 +108,7 @@ class FreebieRepository(
                 error = listOf("数据源地址无效：${current.repoInput}"),
                 usingSeedData = seeded,
             )
-            return@withLock
+            return
         }
 
         val versionOutcome = remote.fetchVersion(endpoints, settings.etags())
@@ -105,7 +121,7 @@ class FreebieRepository(
                 error = versionOutcome.failureDetail().distinct().take(4),
                 usingSeedData = seeded,
             )
-            return@withLock
+            return
         }
 
         if (versionOutcome is FetchOutcome.NotModified) {
@@ -116,10 +132,10 @@ class FreebieRepository(
                 updatedAt = Clock.now(),
                 endpoint = versionOutcome.endpoint,
             )
-            return@withLock
+            return
         }
 
-        val snapshot = versionOutcome.okValue() ?: return@withLock
+        val snapshot = versionOutcome.okValue() ?: return
         val versionEndpoint = versionOutcome.okEndpoint() ?: "unknown"
 
         snapshot.etag?.let { tag -> settings.saveEtags(settings.etags() + (versionEndpoint to tag)) }
@@ -130,7 +146,7 @@ class FreebieRepository(
             settings.markSynced(snapshot.version.hash, versionEndpoint, now)
             pruneOld()
             _sync.value = SyncState(inProgress = false, updatedAt = now, endpoint = versionEndpoint)
-            return@withLock
+            return
         }
 
         val freebiesOutcome = remote.fetchFreebies(endpoints)
@@ -142,10 +158,10 @@ class FreebieRepository(
                 error = freebiesOutcome.failureDetail().distinct().take(4),
                 usingSeedData = seeded,
             )
-            return@withLock
+            return
         }
 
-        val list = freebiesOutcome.okValue() ?: return@withLock
+        val list = freebiesOutcome.okValue() ?: return
         val now = Clock.now()
         dao.replaceAll(list.map { dto -> dto.toEntity(now) })
         val dataEndpoint = freebiesOutcome.okEndpoint() ?: versionEndpoint

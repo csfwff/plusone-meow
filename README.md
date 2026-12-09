@@ -120,17 +120,29 @@ v0.6 §4.4 的通道判据是「页面存在 `section#game_area_purchase_section
 * 临期提醒改成 App 内横幅（默认 <6 小时）与角标（<1 小时）；
 * 因此 v0.6 §4.6 的"新条目推送 / 静默时段"没有实现。
 
-### 4.5 Epic：四步流程只能走到"结算前"
+### 4.5 Epic：0 元领取**能全自动跑通**（真机 2026-12-09 验证）
 
-探测结论（Wayback 快照 + 线上 bundle，因为 `store.epicgames.com` 对非浏览器客户端直接 403）：
+先纠正一个我在实现阶段的判断错误：我原以为"结算在跨域 iframe 里，WebView 点不动，所以最多只能到结算前"。
+真机实测（`petit-planet-5f821d`）的结果是——**跨域 iframe 根本没出现**：
 
-* 主按钮是 `[data-testid="purchase-cta-button"]`，SSR 时带 `disabled=""`，hydrate 后才启用；
-* 文案会变（获取 / 立即购买 / 已在库中），**只能锚 testid**；
-* 结算 UI 是运行时注入的**跨域 iframe**（`${paymentWebBase}/payment/.../purchase?...`），
-  服务端 HTML 里 `webPurchaseContainer` 出现 0 次 —— WebView 物理上点不进去。
+```
+点「获取」 → 页面直接变成「已在库中」 → 6 秒内完成
+```
 
-所以四步状态机照做，但一旦检测到 purchase 容器就立刻 `NEED_MANUAL`。
-选择器全部外置在 `app/src/main/assets/epic-selectors.json`，代码里没有任何 `[data-testid=...]` 字面量。
+原因应该是 Epic 对 0 元订单走了 `quickPurchase` 之类的同源快捷路径（§10 第 5 条提到过），
+payment iframe 只在需要支付方式时才注入。这是好消息，但**不能当成对所有商品都成立**：
+真出现 payment 容器时代码依然立刻 `NEED_MANUAL`。
+
+实测同时暴露了两件事，都已修：
+
+1. **`[data-testid="purchase-cta-button"]` 已经不存在了**（4 月快照里的选择器），
+   但「获取」按钮照常渲染。所以判据改成：testid 优先 → **文案兜底**（`获取/立即获取/Get`），
+   文案只做兜底，命中后仍要求元素可见且未 disabled。日志里会写明是哪种方式命中的。
+2. **已拥有的页面必须报「已在库中」而不是「页面结构变化」**：
+   第二次执行时页面只有灰的「已在库中」，没有可点按钮；原实现先判"找不到按钮"就返回了 NEED_MANUAL。
+   现在先查 `已在库中` 文案，命中即 `AlreadyOwned`（幂等，不会重复下单）。
+
+选择器仍然全部外置在 `app/src/main/assets/epic-selectors.json`，代码里没有任何 testid 字面量。
 
 ### 4.6 采集端：Epic 的 URL 来自 `offerMappings[0].pageSlug`
 
@@ -171,7 +183,7 @@ v0.6 §4.4 的通道判据是「页面存在 `section#game_area_purchase_section
 |---|---|
 | `./gradlew assembleDebug` | ✅ BUILD SUCCESSFUL，产出 `app/build/outputs/apk/debug/app-debug.apk` |
 | APK 清单 | ✅ `package=com.sszsj.plusone`、`label=喜加一喵`、`minSdk=26`、`targetSdk=36` |
-| `./gradlew testDebugUnitTest` | ✅ **42 个单测全通过**（判据 12 / 配额 6 / 包号解析 5 / 领取核验 4 / 数据源 8 / 过滤排序 7） |
+| `./gradlew testDebugUnitTest` | ✅ **45 个单测全通过**（判据 12 / 配额 6 / 包号解析 5 / 领取核验 4 / 数据源 8 / 网络异常 2 / 过滤排序 8） |
 | `python collect.py --out data`（在 `plusone-meow-data` 里） | ✅ 三个源真实跑通，产出 `data/freebies.json` + `data/version.json` |
 
 ### 已在真机验证（小米 22081212C / Android 15 / 1220×2712）

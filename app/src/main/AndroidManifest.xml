@@ -41,6 +41,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="plusone" android:host="open" />
             </intent-filter>
+
+            <!-- 深链：plusone://epic?slug=xxx&url=<encoded> 直达 Epic 领取页 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="plusone" android:host="epic" />
+            </intent-filter>
         </activity>
     </application>
 

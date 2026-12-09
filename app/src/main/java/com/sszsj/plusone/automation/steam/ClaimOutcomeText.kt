@@ -10,10 +10,10 @@ package com.sszsj.plusone.automation.steam
  */
 fun ClaimOutcome.describe(): String = when (this) {
     is ClaimOutcome.Claimed ->
-        "授权已添加。请到 Steam「账户授权」页确认；库列表/游戏数不一定立刻变化，这是正常的。"
+        "授权已添加。请到对应平台的「账户授权 / 游戏库」页确认；库列表和游戏数不一定立刻变化，这是正常的。"
 
     is ClaimOutcome.AlreadyOwned -> "你已经拥有该内容，无需重复领取。"
-    is ClaimOutcome.NeedLogin -> "需要登录 Steam：请在本页完成登录（含 2FA），登录态只保存在本机。"
+    is ClaimOutcome.NeedLogin -> "需要登录：请在本页完成登录（含 2FA），登录态只保存在本机。"
     is ClaimOutcome.CaptchaNeeded -> "检测到人机验证，请手动完成后再继续——App 不会尝试绕过。"
     is ClaimOutcome.RateLimited -> "已触发 Steam 限流，队列暂停 $cooldownMinutes 分钟。剩余条目会顺延。"
     is ClaimOutcome.PackageUnavailable -> "该包当前不可领取（可能已下架或限区）${code?.let { "，code=$it" } ?: ""}。不要重试。"

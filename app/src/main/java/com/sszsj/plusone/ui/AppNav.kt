@@ -36,6 +36,12 @@ object Routes {
     const val EPIC_CLAIM = "epic?slug={slug}&url={url}"
 
     /**
+     * Epic 领取页深链，方便外部直接拉起状态机：
+     * `adb shell am start -a android.intent.action.VIEW -d "plusone://epic?slug=xxx&url=<encoded>"`
+     */
+    const val EPIC_CLAIM_DEEPLINK = "plusone://epic?slug={slug}&url={url}"
+
+    /**
      * 通用"打开一个页面"入口，方便从外部直达（例如去授权页核对）：
      * `adb shell am start -a android.intent.action.VIEW -d "plusone://open?url=<encoded>"`
      */
@@ -159,6 +165,7 @@ fun AppNav() {
                 navArgument("slug") { type = NavType.StringType },
                 navArgument("url") { type = NavType.StringType },
             ),
+            deepLinks = listOf(navDeepLink { uriPattern = Routes.EPIC_CLAIM_DEEPLINK }),
         ) { entry ->
             val slug = entry.arguments?.getString("slug").orEmpty()
             val url = entry.arguments?.getString("url").orEmpty()

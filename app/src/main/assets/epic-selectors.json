@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "选择器外置：Epic 改版频繁，硬编码等于写死保质期。本文件可从数据仓库 data/epic-selectors.json 热更新覆盖。所有值均来自 2026-04 的 Wayback 快照与线上 JS bundle，未在实时页面验证过（Cloudflare 403），因此【不要】按文案匹配，只按 data-testid 锚定。",
+  "version": 2,
+  "note": "选择器外置 + 文案兜底。2026-12-09 真机实测：petit-planet-5f821d 页面上 [data-testid=purchase-cta-button] 已不存在，但「获取」按钮正常渲染 —— 所以代码层必须有文案兜底，否则线上改一次 testid 就全瞎。",
   "productUrlTemplate": "https://store.epicgames.com/zh-CN/p/{slug}",
   "selectors": {
     "ctaButton": "[data-testid=\"purchase-cta-button\"]",
@@ -14,7 +14,8 @@
   },
   "texts": {
     "inLibrary": ["已在库中", "在游戏库中查看", "In Library"],
-    "success": ["感谢", "收据", "订单确认", "Thank you", "Receipt"]
+    "success": ["感谢", "收据", "订单确认", "Thank you", "Receipt"],
+    "get": ["获取", "立即获取", "Get"]
   },
   "timeouts": {
     "stepMillis": 10000,

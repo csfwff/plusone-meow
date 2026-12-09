@@ -131,7 +131,15 @@ class FreebieRemote(
         suspend fun runPasses(): FetchOutcome<RawResponse> {
             for (round in delays.indices) {
                 for (ep in endpoints) {
-                    when (val outcome = block(ep)) {
+                    // 关键：任何网络异常（超时、连接失败、TLS）都必须在这里变成 Failed，
+                    // 绝不能让异常抛回主协程。真机上出现过 SocketTimeoutException 导致
+                    // FATAL EXCEPTION: main 崩溃——一个"拉数据失败"不该能杀掉 App。
+                    val outcome = runCatching { block(ep) }.getOrElse { error ->
+                        FetchOutcome.Failed(
+                            listOf("${ep.name}: ${error.message ?: error::class.simpleName}"),
+                        )
+                    }
+                    when (outcome) {
                         is FetchOutcome.Ok -> return outcome
                         is FetchOutcome.NotModified -> return outcome
                         is FetchOutcome.Failed -> failures += outcome.detail

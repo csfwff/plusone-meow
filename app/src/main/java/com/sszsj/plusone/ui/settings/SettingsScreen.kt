@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import com.sszsj.plusone.data.remote.RepoSpec
 import com.sszsj.plusone.di.ServiceLocator
 import com.sszsj.plusone.domain.Platform
 import com.sszsj.plusone.ui.web.WebViewSessionCleaner
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,6 +164,50 @@ fun SettingsScreen(
                     showDialog = "配额与冷却已重置"
                 }) { Text("重置") }
             }
+
+            HorizontalDivider()
+
+            SectionTitle("登录状态")
+            var steamLoggedIn by remember { mutableStateOf<Boolean?>(null) }
+            var probing by remember { mutableStateOf(false) }
+            val probeScope = rememberCoroutineScope()
+
+            fun probeSteam() {
+                if (probing) return
+                probing = true
+                probeScope.launch {
+                    // 读 Cookie 判断，秒级完成；顺便拉一次 userdata 让服务端有机会续期
+                    steamLoggedIn = runCatching {
+                        ServiceLocator.steamEndpoint.isLoggedIn().also { logged ->
+                            if (logged) ServiceLocator.ownedProbe.owned()
+                        }
+                    }.getOrDefault(false)
+                    probing = false
+                }
+            }
+
+            androidx.compose.runtime.LaunchedEffect(Unit) { probeSteam() }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    when (steamLoggedIn) {
+                        null -> "Steam：检测中…"
+                        true -> "Steam：已登录"
+                        false -> "Steam：未登录（去领取时会打开登录页）"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(onClick = { probeSteam() }, enabled = !probing) { Text("刷新") }
+            }
+            Text(
+                "Epic / GOG / itch.io / IndieGala：打开领取页时自动判断",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             HorizontalDivider()
 

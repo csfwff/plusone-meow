@@ -220,5 +220,7 @@ fun ManualEntryScreen(
 private fun platformName(platform: Platform): String = when (platform) {
     Platform.STEAM -> "Steam"
     Platform.EPIC -> "Epic"
+    Platform.GOG -> "GOG"
+    Platform.ITCH -> "itch.io"
     Platform.OTHER -> "其他"
 }

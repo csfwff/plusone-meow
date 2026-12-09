@@ -46,6 +46,8 @@ fun PlatformBadge(platform: Platform) {
     val (bg, fg) = when (platform) {
         Platform.STEAM -> Color(0xFF1B2838) to Color(0xFFBFD9EA)
         Platform.EPIC -> Color(0xFF2A2A2A) to Color(0xFFE8E8E8)
+        Platform.GOG -> Color(0xFF3B2A55) to Color(0xFFE3D3FF)
+        Platform.ITCH -> Color(0xFF5A1F1F) to Color(0xFFFFD9D9)
         Platform.OTHER -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Pill(platformLabel(platform), bg, fg)
@@ -54,6 +56,8 @@ fun PlatformBadge(platform: Platform) {
 fun platformLabel(platform: Platform): String = when (platform) {
     Platform.STEAM -> "Steam"
     Platform.EPIC -> "Epic"
+    Platform.GOG -> "GOG"
+    Platform.ITCH -> "itch.io"
     Platform.OTHER -> "其他"
 }
 

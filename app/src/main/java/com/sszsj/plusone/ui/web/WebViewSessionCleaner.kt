@@ -11,6 +11,8 @@ object WebViewSessionCleaner {
         val domains = when (platform) {
             Platform.STEAM -> listOf("steampowered.com", "steamcommunity.com", "steamstatic.com")
             Platform.EPIC -> listOf("epicgames.com", "epicgames.dev", "hcaptcha.com")
+            Platform.GOG -> listOf("gog.com", "gog-statics.com")
+            Platform.ITCH -> listOf("itch.io", "itch.zone")
             Platform.OTHER -> emptyList()
         }
         val context = ServiceLocator.context()

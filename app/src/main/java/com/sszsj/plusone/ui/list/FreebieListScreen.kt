@@ -163,6 +163,16 @@ fun FreebieListScreen(
                     label = { Text("Epic") },
                 )
                 FilterChip(
+                    selected = vm.filter.platforms.contains(Platform.GOG),
+                    onClick = { vm.togglePlatform(Platform.GOG) },
+                    label = { Text("GOG") },
+                )
+                FilterChip(
+                    selected = vm.filter.platforms.contains(Platform.ITCH),
+                    onClick = { vm.togglePlatform(Platform.ITCH) },
+                    label = { Text("itch.io") },
+                )
+                FilterChip(
                     selected = vm.filter.showExpired,
                     onClick = { vm.setShowExpired(!vm.filter.showExpired) },
                     label = { Text("已结束") },

@@ -32,12 +32,16 @@ enum class Confidence(val raw: String) {
 enum class Platform(val raw: String) {
     STEAM("steam"),
     EPIC("epic"),
+    GOG("gog"),
+    ITCH("itch"),
     OTHER("other");
 
     companion object {
-        fun from(raw: String?): Platform = when (raw?.lowercase()) {
+        fun from(raw: String?): Platform = when (raw?.lowercase()?.trim()) {
             "steam" -> STEAM
             "epic" -> EPIC
+            "gog" -> GOG
+            "itch", "itch.io", "itchio" -> ITCH
             else -> OTHER
         }
     }

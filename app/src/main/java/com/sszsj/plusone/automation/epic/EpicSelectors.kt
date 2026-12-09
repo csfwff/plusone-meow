@@ -35,6 +35,11 @@ data class EpicSelectors(
     val captcha: String = "iframe[src*=\"hcaptcha\"], #hcaptcha-box, .h-captcha",
     val loginWall: String = "[data-testid=\"sign-in-button\"], a[href*=\"id.epicgames.com\"]",
     val ownedIndicator: String = "[data-testid=\"purchase-cta-button\"][disabled]",
+    /**
+     * 限时 0 元那条路会先弹一个弹窗。
+     * 这里用通用特征（role/aria）而不是某个具体 testid——弹窗结构比主按钮更容易变。
+     */
+    val dialog: String = "[role=\"dialog\"], [aria-modal=\"true\"], [data-testid=\"purchase-modal\"]",
 )
 
 @Serializable
@@ -50,6 +55,17 @@ data class EpicTexts(
      * 文案只用来**兜底**，命中后仍要求元素可见且未 disabled。
      */
     @SerialName("get") val get: List<String> = listOf("获取", "立即获取", "Get"),
+
+    /**
+     * 限时 0 元的弹窗里那颗按钮的文案。
+     *
+     * 用户实测描述："限时免费的会先弹窗，然后添加到库"。弹窗结构未知，
+     * 所以这里给足候选文案，代码只按文案找可点击元素，不猜 DOM 层级。
+     */
+    @SerialName("confirm") val confirm: List<String> = listOf(
+        "添加到库", "添加至库", "确认", "确认订单", "下单", "继续",
+        "Add to Library", "Confirm", "Place Order", "Continue",
+    ),
 )
 
 @Serializable

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "选择器外置 + 文案兜底。2026-12-09 真机实测：petit-planet-5f821d 页面上 [data-testid=purchase-cta-button] 已不存在，但「获取」按钮正常渲染 —— 所以代码层必须有文案兜底，否则线上改一次 testid 就全瞎。",
+  "version": 3,
+  "note": "选择器外置 + 文案兜底。实测（2026-12-09）：(1) [data-testid=purchase-cta-button] 已失效，必须靠文案「获取」兜底；(2) 常驻免费（F2P）点「获取」直接进库无弹窗；(3) 限时 0 元会先弹窗，弹窗里再点「添加到库/确认」。",
   "productUrlTemplate": "https://store.epicgames.com/zh-CN/p/{slug}",
   "selectors": {
     "ctaButton": "[data-testid=\"purchase-cta-button\"]",
@@ -10,12 +10,14 @@
     "purchaseContainer": "#webPurchaseContainer, iframe[src*=\"purchase\"]",
     "captcha": "iframe[src*=\"hcaptcha\"], #hcaptcha-box, .h-captcha",
     "loginWall": "[data-testid=\"sign-in-button\"], a[href*=\"id.epicgames.com\"]",
-    "ownedIndicator": "[data-testid=\"purchase-cta-button\"][disabled]"
+    "ownedIndicator": "[data-testid=\"purchase-cta-button\"][disabled]",
+    "dialog": "[role=\"dialog\"], [aria-modal=\"true\"], [data-testid=\"purchase-modal\"]"
   },
   "texts": {
     "inLibrary": ["已在库中", "在游戏库中查看", "In Library"],
     "success": ["感谢", "收据", "订单确认", "Thank you", "Receipt"],
-    "get": ["获取", "立即获取", "Get"]
+    "get": ["获取", "立即获取", "Get"],
+    "confirm": ["添加到库", "添加至库", "确认", "确认订单", "下单", "继续", "Add to Library", "Confirm", "Place Order", "Continue"]
   },
   "timeouts": {
     "stepMillis": 10000,

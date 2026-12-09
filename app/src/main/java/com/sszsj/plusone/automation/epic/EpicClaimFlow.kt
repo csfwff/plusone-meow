@@ -109,7 +109,34 @@ class EpicClaimFlow(
         clickCta(hit)
         driver.settle(config.timeouts.settleMillis)
 
+        // 5) 限时 0 元会先弹窗（用户实测），按文案再点一次，最多 3 轮
+        handleDialogSteps(onStep)?.let { return it }
+
         return observeAfterClick()
+    }
+
+    /**
+     * 处理「限时 0 元」那条路的中间弹窗。
+     *
+     * 弹窗结构未知，所以不猜 DOM，只按文案找可点击元素；认不出就把控制权交回用户，
+     * 绝不盲点一个可能是"支付方式"的按钮。
+     */
+    private suspend fun handleDialogSteps(onStep: (Step) -> Unit): ClaimOutcome? {
+        repeat(3) {
+            driver.settle(600)
+            if (!exists(config.selectors.dialog)) return null
+            val text = findByText(config.texts.confirm)
+            if (text.isBlank()) {
+                onStep(Step(State.NEED_MANUAL, "弹窗出现，但找不到确认按钮"))
+                return ClaimOutcome.NeedManual(
+                    "订单弹窗出现了，但里面没有「${config.texts.confirm.joinToString("/")}」这样的按钮，" +
+                        "请手动完成这一步",
+                )
+            }
+            onStep(Step(State.AUTO_CLAIM, "弹窗出现，点击「$text」…"))
+            clickByText(listOf(text))
+        }
+        return null
     }
 
     private suspend fun observeAfterClick(): ClaimOutcome {
@@ -190,35 +217,38 @@ class EpicClaimFlow(
     private suspend fun clickCta(hit: CtaHit) {
         when (hit) {
             is CtaHit.ByTestId -> click(config.selectors.ctaButton)
-            is CtaHit.ByText -> {
-                val script = """
-                    (function(words){
-                      try{
-                        var nodes=[].slice.call(document.querySelectorAll('button,[role="button"],a'));
-                        for(var i=0;i<nodes.length;i++){
-                          var el=nodes[i];
-                          if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
-                          var t=(el.innerText||el.textContent||'').replace(/\s+/g,'').trim();
-                          for(var j=0;j<words.length;j++){
-                            if(t===words[j]){
-                              var r=el.getBoundingClientRect();
-                              var opts={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
-                              ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(tp){
-                                var ev = tp.indexOf('pointer')===0 && typeof PointerEvent!=='undefined'
-                                  ? new PointerEvent(tp,opts) : new MouseEvent(tp,opts);
-                                el.dispatchEvent(ev);
-                              });
-                              return 'clicked';
-                            }
-                          }
-                        }
-                        return 'missing';
-                      }catch(e){ return 'error'; }
-                    })(${wordsJson(config.texts.get)})
-                """.trimIndent()
-                driver.eval(script)
-            }
+            is CtaHit.ByText -> clickByText(listOf(hit.text))
         }
+    }
+
+    /** 按文案点第一个匹配的可点击元素（CTA 兜底和弹窗确认都走这里）。 */
+    private suspend fun clickByText(words: List<String>) {
+        val script = """
+            (function(words){
+              try{
+                var nodes=[].slice.call(document.querySelectorAll('button,[role="button"],a'));
+                for(var i=0;i<nodes.length;i++){
+                  var el=nodes[i];
+                  if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
+                  var t=(el.innerText||el.textContent||'').replace(/\s+/g,'').trim();
+                  for(var j=0;j<words.length;j++){
+                    if(t===words[j]){
+                      var r=el.getBoundingClientRect();
+                      var opts={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+                      ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(tp){
+                        var ev = tp.indexOf('pointer')===0 && typeof PointerEvent!=='undefined'
+                          ? new PointerEvent(tp,opts) : new MouseEvent(tp,opts);
+                        el.dispatchEvent(ev);
+                      });
+                      return 'clicked';
+                    }
+                  }
+                }
+                return 'missing';
+              }catch(e){ return 'error'; }
+            })(${wordsJson(words)})
+        """.trimIndent()
+        driver.eval(script)
     }
 
     /** 点一次按钮，派发完整事件链——React/Next 只监听自己的合成事件。 */

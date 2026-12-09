@@ -105,6 +105,12 @@ class FreebieRemote(
             val builder = Request.Builder().url(url).get()
             if (!ifNoneMatch.isNullOrBlank()) builder.header("If-None-Match", ifNoneMatch)
             client.newCall(builder.build()).execute().use { response ->
+                // 只记 URL 与状态码，不记 Cookie / 响应体（真机排查 304 用）
+                android.util.Log.d(
+                    "PlusOneHttp",
+                    "GET ${url.substringAfterLast("data/")} -> ${response.code}" +
+                        if (ifNoneMatch != null) " (conditional)" else " (unconditional)",
+                )
                 RawResponse(
                     code = response.code,
                     body = if (response.code == 304) null else response.body?.string(),

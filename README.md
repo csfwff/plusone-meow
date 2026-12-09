@@ -186,6 +186,10 @@ v0.6 §4.4 的通道判据是「页面存在 `section#game_area_purchase_section
 - ✅ **通道二在原生 HTTP 侧同样成立**：诊断页用 OkHttp（带 Cookie、无 WebView）解析同一页面，
   得到 `AddFreeLicense() 参数：1268275`、`通道二可用包号：1268275`
 - ✅ 深链 `plusone://diag?app=2073620` 可直达诊断页并自动解析
+- ✅ **数据源跑通**：默认指向 `csfwff/plusone-meow-data`，真机上拉到 4 条真实条目
+  （Epic `Strange Antiquities` + 3 条 Steam F2P 线索），头部显示「刚刚更新 · raw」
+- ✅ **条件请求生效**：冷启动与手动刷新都是 `GET version.json -> 304 (conditional)`，
+  数据没变时不会重复拉全量（logcat tag `PlusOneHttp` 可观察）
 
 ### 诊断页在真机上给出的关键结论（app 730）
 

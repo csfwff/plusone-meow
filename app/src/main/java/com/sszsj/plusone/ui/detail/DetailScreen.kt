@@ -81,7 +81,7 @@ fun DetailScreen(
                 url = current.imageUrl,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(220.dp)
                     .clip(RoundedCornerShape(14.dp)),
             )
 

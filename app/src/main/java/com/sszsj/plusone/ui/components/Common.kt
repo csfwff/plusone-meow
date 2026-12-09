@@ -43,15 +43,16 @@ fun Pill(
 
 @Composable
 fun PlatformBadge(platform: Platform) {
-    val (bg, fg) = when (platform) {
-        Platform.STEAM -> Color(0xFF1B2838) to Color(0xFFBFD9EA)
-        Platform.EPIC -> Color(0xFF2A2A2A) to Color(0xFFE8E8E8)
-        Platform.GOG -> Color(0xFF3B2A55) to Color(0xFFE3D3FF)
-        Platform.ITCH -> Color(0xFF5A1F1F) to Color(0xFFFFD9D9)
-        Platform.INDIEGALA -> Color(0xFF1F3A2E) to Color(0xFFC8EBD8)
-        Platform.OTHER -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    // 饱和度拉满 + 白字：五个平台一眼能分开，不靠细看文字
+    val bg = when (platform) {
+        Platform.STEAM -> Color(0xFF1B6E9E)     // 蓝
+        Platform.EPIC -> Color(0xFF3C3C46)      // 石墨
+        Platform.GOG -> Color(0xFF8B2FC9)       // 紫
+        Platform.ITCH -> Color(0xFFE5484D)      // 红
+        Platform.INDIEGALA -> Color(0xFF1F8A4C) // 绿
+        Platform.OTHER -> Color(0xFF6E6E78)     // 灰
     }
-    Pill(platformLabel(platform), bg, fg)
+    Pill(platformLabel(platform), bg, Color.White)
 }
 
 fun platformLabel(platform: Platform): String = when (platform) {

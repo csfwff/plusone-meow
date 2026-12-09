@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +36,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -377,10 +379,10 @@ fun FreebieCard(
                     RemoteImage(
                         url = item.imageUrl,
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                            .size(96.dp)
+                            .clip(RoundedCornerShape(12.dp)),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -419,16 +421,27 @@ fun FreebieCard(
             }
 
             if (item.isWorthClaiming || item.canAutoClaim) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // 没确认风险 / 没打开开关时不出现自动按钮：点一下再被拒是坏体验
                     if (item.canAutoClaim && autoClaimUnlocked) {
-                        TextButton(onClick = onAutoClaim, enabled = !claiming) {
+                        Button(
+                            onClick = onAutoClaim,
+                            enabled = !claiming,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                horizontal = 14.dp,
+                                vertical = 6.dp,
+                            ),
+                        ) {
                             if (claiming) {
-                                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
                             } else {
                                 Icon(
                                     Icons.Default.SmartToy,
@@ -437,13 +450,23 @@ fun FreebieCard(
                                 )
                             }
                             Spacer(Modifier.size(6.dp))
-                            Text(item.autoClaimLabel)
+                            Text(item.autoClaimLabel, style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    TextButton(onClick = onOpenUrl) {
-                        Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                    OutlinedButton(
+                        onClick = onOpenUrl,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 14.dp,
+                            vertical = 6.dp,
+                        ),
+                    ) {
+                        Icon(
+                            Icons.Default.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
                         Spacer(Modifier.size(6.dp))
-                        Text("去领取")
+                        Text("去领取", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

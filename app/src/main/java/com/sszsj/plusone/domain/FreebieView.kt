@@ -32,12 +32,38 @@ data class FreebieView(
     val remainingText: String?
         get() = TimeUtil.remainingText(endAt)
 
-    /** 是否允许出现"自动入库"按钮：keep + high + 非过期 + 未领取。 */
+    /**
+     * 是否允许出现"自动入库"按钮。
+     *
+     * v0.6 原本写"只有 keep + high 可以"。但采集端跑在 Actions 上是**未登录**的，
+     * 而未登录的 F2P 页面没有 `AddFreeLicense(...)`，所以这类条目永远拿不到 high
+     * —— 结果就是通道二在列表里永远不出现。
+     *
+     * 真正的安全闸门不在 confidence 这个采集端自评字段上，而在引擎里：
+     * 1. 发请求前 `appdetails` 必须确认当前确实免费；
+     * 2. 常驻 F2P 必须从**本机登录态页面**读到内联的 `AddFreeLicense(n)`（`PAGE_INLINE`）才允许发。
+     *
+     * 所以这里放行 `claimChannel == PAGE`（即采集端只看到免费卡、包号要客户端自己读）的条目，
+     * 按钮文案会标明"先校验"。
+     */
     val canAutoClaim: Boolean
         get() = freeType == FreeType.KEEP &&
-            confidence == Confidence.HIGH &&
             !isExpired &&
-            claimStatus != ClaimStatus.CLAIMED
+            claimStatus != ClaimStatus.CLAIMED &&
+            (confidence == Confidence.HIGH || claimChannel == ClaimChannel.PAGE)
+
+    /** 按钮文案：高可信的直接领，其余的先校验再领（说的是真话，不是装饰）。 */
+    val autoClaimLabel: String
+        get() = if (confidence == Confidence.HIGH) "自动入库" else "自动入库（先校验）"
+
+    /** 为什么没有自动入库按钮——详情页要能解释清楚。 */
+    fun autoClaimBlockReason(): String? = when {
+        claimStatus == ClaimStatus.CLAIMED -> "你已标记为领取。"
+        isExpired -> "条目已过期。"
+        freeType != FreeType.KEEP -> "${freeType.raw} 类型不进入自动入库（只有 keep 可以）。"
+        confidence == Confidence.HIGH || claimChannel == ClaimChannel.PAGE -> null
+        else -> "没有可用包号，只能手动领取。"
+    }
 
     /** 是否值得给"去领"按钮（keep/limited/key 都值得点，DLC/unknown 只给链接）。 */
     val isWorthClaiming: Boolean

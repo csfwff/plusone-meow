@@ -18,6 +18,7 @@ class FreebieFilteringTest {
         claimStatus: ClaimStatus = ClaimStatus.UNCLAIMED,
         freeType: FreeType = FreeType.KEEP,
         confidence: Confidence = Confidence.HIGH,
+        claimChannel: ClaimChannel = ClaimChannel.API,
     ) = FreebieView(
         id = id,
         platform = platform,
@@ -34,7 +35,7 @@ class FreebieFilteringTest {
         subId = null,
         originalPrice = null,
         isF2pConversion = false,
-        claimChannel = ClaimChannel.API,
+        claimChannel = claimChannel,
         claimStatus = claimStatus,
         lastSeen = now,
         rawPlatform = platform.raw,
@@ -86,12 +87,24 @@ class FreebieFilteringTest {
     }
 
     @Test
-    fun `不能用非 high 的条目自动入库`() {
+    fun `高可信与被放行的 page 通道可以自动入库，其余不行`() {
         assertTrue(item("a", "A").canAutoClaim)
+        // 采集端拿不到包号、需要客户端走通道二的条目：允许出现按钮（引擎会再校验）
+        assertTrue(item("p", "P", confidence = Confidence.LOW, claimChannel = ClaimChannel.PAGE).canAutoClaim)
+        // 既不是 high、又没有 page 通道：没有包号来源，不给按钮
         assertFalse(item("b", "B", confidence = Confidence.MEDIUM).canAutoClaim)
         assertFalse(item("c", "C", freeType = FreeType.LIMITED).canAutoClaim)
         assertFalse(item("d", "D", claimStatus = ClaimStatus.CLAIMED).canAutoClaim)
         assertFalse(item("e", "E", endAt = now - 1).canAutoClaim)
+    }
+
+    @Test
+    fun `按钮文案要说清楚是不是先校验`() {
+        assertEquals("自动入库", item("a", "A").autoClaimLabel)
+        assertEquals(
+            "自动入库（先校验）",
+            item("p", "P", confidence = Confidence.LOW, claimChannel = ClaimChannel.PAGE).autoClaimLabel,
+        )
     }
 
     @Test

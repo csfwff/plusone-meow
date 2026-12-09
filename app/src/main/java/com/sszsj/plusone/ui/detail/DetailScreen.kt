@@ -94,18 +94,26 @@ fun DetailScreen(
                 }
             }
 
-            if (current.freeType == com.sszsj.plusone.domain.FreeType.KEEP && !current.canAutoClaim) {
-                Text(
-                    text = autoClaimButtonVisibleReason(current, settings.riskAccepted, settings.steamAutoClaimEnabled),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            val autoClaimVisible = current.canAutoClaim && settings.riskAccepted && settings.steamAutoClaimEnabled
+            if (!autoClaimVisible) {
+                val reason = when {
+                    !settings.riskAccepted -> "先在设置里确认风险说明，自动入库按钮才会出现。"
+                    !settings.steamAutoClaimEnabled -> "Steam 自动入库默认关闭，请到设置里打开。"
+                    else -> current.autoClaimBlockReason()
+                }
+                if (reason != null) {
+                    Text(
+                        text = reason,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 只有真的能发请求时才给「自动入库」，否则只留「打开领取页」
                 if (current.canAutoClaim && settings.riskAccepted && settings.steamAutoClaimEnabled) {
-                    Button(onClick = { vm.autoClaim(current) }) { Text("自动入库") }
+                    Button(onClick = { vm.autoClaim(current) }) { Text(current.autoClaimLabel) }
                 }
                 OutlinedButton(onClick = { onOpenUrl(current.url) }) { Text("打开领取页") }
             }
@@ -145,19 +153,6 @@ private fun claimChannelLabel(item: FreebieView): String = when (item.claimChann
     com.sszsj.plusone.domain.ClaimChannel.API -> "原生端点（采集端已给包号）"
     com.sszsj.plusone.domain.ClaimChannel.PAGE -> "页面取包号（通道二）"
     com.sszsj.plusone.domain.ClaimChannel.MANUAL -> "只能人工"
-}
-
-private fun autoClaimButtonVisibleReason(
-    item: FreebieView,
-    riskAccepted: Boolean,
-    steamAutoEnabled: Boolean,
-): String = when {
-    !riskAccepted -> "没有出现自动入库按钮：先在设置里确认风险说明。"
-    !steamAutoEnabled -> "没有出现自动入库按钮：Steam 自动入库默认关闭，请到设置里打开。"
-    item.confidence != com.sszsj.plusone.domain.Confidence.HIGH -> "没有出现自动入库按钮：证据强度不够（只有 high 才允许）。"
-    item.isExpired -> "没有出现自动入库按钮：条目已过期。"
-    item.claimStatus == ClaimStatus.CLAIMED -> "你已标记为领取。"
-    else -> ""
 }
 
 @Composable

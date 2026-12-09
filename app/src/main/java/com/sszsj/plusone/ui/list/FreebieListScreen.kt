@@ -405,7 +405,7 @@ fun FreebieCard(
                                 )
                             }
                             Spacer(Modifier.size(6.dp))
-                            Text("自动入库")
+                            Text(item.autoClaimLabel)
                         }
                     }
                     TextButton(onClick = onOpenUrl) {

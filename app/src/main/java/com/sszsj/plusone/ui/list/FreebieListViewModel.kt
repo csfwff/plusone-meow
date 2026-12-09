@@ -78,7 +78,7 @@ class FreebieListViewModel(
         if (claimingId != null) return
         claimingId = item.id
         viewModelScope.launch {
-            val outcome = steam.claim(item)
+            val outcome = steam.claim(item, allowChannelTwo = true)
             if (outcome is ClaimOutcome.Claimed || outcome is ClaimOutcome.AlreadyOwned) {
                 repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)
             }
@@ -95,7 +95,7 @@ class FreebieListViewModel(
             var stopped: String? = null
             for (item in candidates.filter { it.canAutoClaim }) {
                 claimingId = item.id
-                val outcome = steam.claim(item)
+                val outcome = steam.claim(item, allowChannelTwo = true)
                 when (outcome) {
                     is ClaimOutcome.Claimed, is ClaimOutcome.AlreadyOwned -> {
                         repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)

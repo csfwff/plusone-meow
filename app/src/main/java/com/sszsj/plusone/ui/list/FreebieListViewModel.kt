@@ -42,10 +42,10 @@ class FreebieListViewModel(
         private set
 
     init {
-        viewModelScope.launch {
-            repository.ensureSeedData()
-            repository.refresh()
-        }
+        // 注意：这里**不**先灌样例数据。
+        // 先灌会让"本地库为空"这个判断永远为假，于是一旦收到 304，
+        // 列表就守着样例不放（真机踩过）。样例只在"同步失败且本地为空"时兜底。
+        viewModelScope.launch { repository.refresh() }
     }
 
     fun refresh(force: Boolean = false) = viewModelScope.launch { repository.refresh(force) }

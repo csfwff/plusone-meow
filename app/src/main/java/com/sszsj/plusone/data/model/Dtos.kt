@@ -36,6 +36,8 @@ data class ExtraDto(
     @SerialName("original_price") val originalPrice: String? = null,
     @SerialName("is_f2p_conversion") val isF2pConversion: Boolean = false,
     @SerialName("claim_channel") val claimChannel: String? = null,
+    /** 封面图 URL。采集端给不到就是这个字段缺失，UI 有占位。 */
+    val image: String? = null,
 )
 
 object JsonHolder {

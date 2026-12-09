@@ -34,6 +34,7 @@ enum class Platform(val raw: String) {
     EPIC("epic"),
     GOG("gog"),
     ITCH("itch"),
+    INDIEGALA("indiegala"),
     OTHER("other");
 
     companion object {
@@ -42,6 +43,7 @@ enum class Platform(val raw: String) {
             "epic" -> EPIC
             "gog" -> GOG
             "itch", "itch.io", "itchio" -> ITCH
+            "indiegala", "indie gala" -> INDIEGALA
             else -> OTHER
         }
     }

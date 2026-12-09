@@ -24,6 +24,8 @@ data class FreebieView(
     val lastSeen: Long,
     /** 采集端给出的原始标题，用于诊断 */
     val rawPlatform: String,
+    /** 封面图，可能为空 */
+    val imageUrl: String? = null,
 ) {
     val isExpired: Boolean
         get() = status == ItemStatus.EXPIRED ||

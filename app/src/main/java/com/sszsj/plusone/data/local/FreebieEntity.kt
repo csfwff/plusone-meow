@@ -25,6 +25,8 @@ data class FreebieEntity(
     val originalPrice: String?,
     val isF2pConversion: Boolean,
     val claimChannel: String,
+    /** 封面图 URL，可能为空。 */
+    val imageUrl: String? = null,
     val lastSeen: Long,
     val claimStatus: String = "unclaimed",
 )

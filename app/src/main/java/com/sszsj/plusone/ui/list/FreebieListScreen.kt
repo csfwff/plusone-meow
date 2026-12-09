@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,7 @@ import com.sszsj.plusone.domain.Platform
 import com.sszsj.plusone.ui.components.FreeTypeBadge
 import com.sszsj.plusone.ui.components.FreebieMetaLine
 import com.sszsj.plusone.ui.components.PlatformBadge
+import com.sszsj.plusone.ui.components.RemoteImage
 import com.sszsj.plusone.ui.components.SyncLine
 import com.sszsj.plusone.ui.components.claimStatusLabel
 
@@ -171,6 +174,11 @@ fun FreebieListScreen(
                     selected = vm.filter.platforms.contains(Platform.ITCH),
                     onClick = { vm.togglePlatform(Platform.ITCH) },
                     label = { Text("itch.io") },
+                )
+                FilterChip(
+                    selected = vm.filter.platforms.contains(Platform.INDIEGALA),
+                    onClick = { vm.togglePlatform(Platform.INDIEGALA) },
+                    label = { Text("IndieGala") },
                 )
                 FilterChip(
                     selected = vm.filter.showExpired,
@@ -363,38 +371,52 @@ fun FreebieCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (item.claimStatus == ClaimStatus.CLAIMED) {
-                    Text(
-                        text = claimStatusLabel(ClaimStatus.CLAIMED),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+            Row(verticalAlignment = Alignment.Top) {
+                // 没有图就不占位：一排灰方块比没有更难看
+                if (!item.imageUrl.isNullOrBlank()) {
+                    RemoteImage(
+                        url = item.imageUrl,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(10.dp)),
                     )
+                    Spacer(Modifier.width(10.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (item.claimStatus == ClaimStatus.CLAIMED) {
+                            Text(
+                                text = claimStatusLabel(ClaimStatus.CLAIMED),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlatformBadge(item.platform)
+                        FreeTypeBadge(item.freeType)
+                        if (item.isF2pConversion) {
+                            Pill2("F2P 转付费")
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    FreebieMetaLine(item)
                 }
             }
-
-            Spacer(Modifier.height(6.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlatformBadge(item.platform)
-                FreeTypeBadge(item.freeType)
-                if (item.isF2pConversion) {
-                    Pill2("F2P 转付费")
-                }
-            }
-
-            Spacer(Modifier.height(6.dp))
-            FreebieMetaLine(item)
 
             if (item.isWorthClaiming || item.canAutoClaim) {
                 Spacer(Modifier.height(4.dp))

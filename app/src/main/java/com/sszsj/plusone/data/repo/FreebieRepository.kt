@@ -125,6 +125,34 @@ class FreebieRepository(
         }
 
         if (versionOutcome is FetchOutcome.NotModified) {
+            // 304 只说明"服务端没变"，不代表"本地有数据"。
+            // 数据库升级重建 / 用户清过数据之后本地是空的，此时若还认 304，
+            // 列表会永远停在内置样例上（真机踩过）。本地空 → 强制拉一次全量。
+            if (dao.count() == 0) {
+                val fetched = remote.fetchFreebies(endpoints)
+                val list = fetched.okValue()
+                if (list != null) {
+                    val now = Clock.now()
+                    dao.replaceAll(list.map { dto -> dto.toEntity(now) })
+                    settings.markSynced(settings.state.value.lastHash, fetched.okEndpoint(), now)
+                    pruneOld()
+                    _sync.value = SyncState(
+                        inProgress = false,
+                        updatedAt = now,
+                        endpoint = fetched.okEndpoint(),
+                    )
+                } else {
+                    val seeded = seedIfEmpty()
+                    _sync.value = SyncState(
+                        inProgress = false,
+                        updatedAt = settings.state.value.lastSyncAt.takeIf { it > 0 },
+                        error = fetched.failureDetail().distinct().take(4),
+                        usingSeedData = seeded,
+                    )
+                }
+                return
+            }
+
             settings.markSyncTimestampOnly(Clock.now())
             pruneOld()
             _sync.value = SyncState(

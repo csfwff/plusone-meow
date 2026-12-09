@@ -1,0 +1,435 @@
+package com.sszsj.plusone.ui.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sszsj.plusone.domain.ClaimStatus
+import com.sszsj.plusone.domain.FreebieFiltering
+import com.sszsj.plusone.domain.FreebieView
+import com.sszsj.plusone.domain.Platform
+import com.sszsj.plusone.ui.components.FreeTypeBadge
+import com.sszsj.plusone.ui.components.FreebieMetaLine
+import com.sszsj.plusone.ui.components.PlatformBadge
+import com.sszsj.plusone.ui.components.SyncLine
+import com.sszsj.plusone.ui.components.claimStatusLabel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FreebieListScreen(
+    vm: FreebieListViewModel,
+    onOpenDetail: (String) -> Unit,
+    onOpenManual: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onOpenLogin: (String) -> Unit,
+) {
+    val items by vm.items.collectAsStateWithLifecycle()
+    val sync by vm.sync.collectAsStateWithLifecycle()
+    val settings by vm.settingsState.collectAsStateWithLifecycle()
+
+    val filtered = remember(items, vm.filter) { FreebieFiltering.apply(items, vm.filter) }
+    val expiring = remember(items) {
+        FreebieFiltering.expiringSoon(items, settings.expiryBannerHours)
+    }
+    // 只有真的能发请求时才给批量入口：自动化没开、或没确认风险时显示这个按钮只会骗人点一下
+    val batchEnabled = settings.riskAccepted && settings.steamAutoClaimEnabled
+    val autoClaimable = remember(items, batchEnabled) {
+        if (batchEnabled) items.filter { it.canAutoClaim } else emptyList()
+    }
+
+    var showSort by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("喜加一喵", fontWeight = FontWeight.SemiBold)
+                        SyncLine(
+                            updatedAt = sync.updatedAt,
+                            endpoint = sync.endpoint,
+                            usingSeedData = sync.usingSeedData,
+                            hasError = sync.error.isNotEmpty(),
+                            inProgress = sync.inProgress,
+                            placeholder = sync.placeholder,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { vm.refresh(force = true) }) {
+                        if (sync.inProgress) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                        }
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "设置")
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onOpenManual,
+                icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                text = { Text("手动入口") },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 12.dp),
+        ) {
+            OutlinedTextField(
+                value = vm.filter.query,
+                onValueChange = vm::setQuery,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("搜游戏名") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = vm.filter.platforms.contains(Platform.STEAM),
+                    onClick = { vm.togglePlatform(Platform.STEAM) },
+                    label = { Text("Steam") },
+                )
+                FilterChip(
+                    selected = vm.filter.platforms.contains(Platform.EPIC),
+                    onClick = { vm.togglePlatform(Platform.EPIC) },
+                    label = { Text("Epic") },
+                )
+                FilterChip(
+                    selected = vm.filter.showExpired,
+                    onClick = { vm.setShowExpired(!vm.filter.showExpired) },
+                    label = { Text("已结束") },
+                )
+                AssistChip(
+                    onClick = { showSort = true },
+                    label = {
+                        Text(
+                            when (vm.filter.sort) {
+                                com.sszsj.plusone.domain.SortMode.ENDING_SOON -> "按截止"
+                                com.sszsj.plusone.domain.SortMode.NEWEST -> "按最新"
+                                com.sszsj.plusone.domain.SortMode.TITLE -> "按名称"
+                            },
+                        )
+                    },
+                )
+                if (autoClaimable.isNotEmpty()) {
+                    AssistChip(
+                        onClick = { vm.autoClaimAll(autoClaimable) },
+                        label = { Text("一键领取 ${autoClaimable.size}") },
+                        leadingIcon = {
+                            Icon(Icons.Default.SmartToy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        },
+                    )
+                }
+            }
+
+            if (expiring.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                ExpiryBanner(expiring)
+            }
+
+            if (sync.error.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text(
+                            "同步失败，正在用本地缓存",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        sync.error.take(3).forEach {
+                            Text(
+                                text = "· $it",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            if (filtered.isEmpty()) {
+                EmptyState(hasAny = items.isNotEmpty())
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+                ) {
+                    items(filtered, key = { it.id }) { item ->
+                        FreebieCard(
+                            item = item,
+                            claiming = vm.claimingId == item.id,
+                            autoClaimUnlocked = batchEnabled,
+                            onClick = { onOpenDetail(item.id) },
+                            onAutoClaim = { vm.autoClaim(item) },
+                            onOpenUrl = {
+                                if (item.platform == Platform.STEAM && !settings.steamAutoClaimEnabled) {
+                                    onOpenLogin(item.url)
+                                } else {
+                                    onOpenUrl(item.url)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSort) {
+        AlertDialog(
+            onDismissRequest = { showSort = false },
+            title = { Text("排序方式") },
+            text = {
+                Column {
+                    listOf(
+                        com.sszsj.plusone.domain.SortMode.ENDING_SOON to "按截止时间（最快结束在前）",
+                        com.sszsj.plusone.domain.SortMode.NEWEST to "按抓取时间（最新在前）",
+                        com.sszsj.plusone.domain.SortMode.TITLE to "按名称",
+                    ).forEach { (mode, label) ->
+                        Text(
+                            text = label,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    vm.setSort(mode)
+                                    showSort = false
+                                }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSort = false }) { Text("关闭") }
+            },
+        )
+    }
+
+    vm.claimMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = vm::clearClaimMessage,
+            title = { Text("领取结果") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = vm::clearClaimMessage) { Text("知道了") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ExpiryBanner(expiring: List<FreebieView>) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Text(
+                text = "${expiring.size} 个条目即将结束",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            expiring.take(2).forEach { item ->
+                Text(
+                    text = "· ${item.title}（${item.remainingText ?: "未知"}）",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(hasAny: Boolean) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = if (hasAny) "没有符合条件的条目" else "还没有数据",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (hasAny) "放宽筛选条件试试" else "下拉刷新，或到设置里填数据仓库地址",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+fun FreebieCard(
+    item: FreebieView,
+    claiming: Boolean,
+    autoClaimUnlocked: Boolean,
+    onClick: () -> Unit,
+    onAutoClaim: () -> Unit,
+    onOpenUrl: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (item.claimStatus == ClaimStatus.CLAIMED) {
+                    Text(
+                        text = claimStatusLabel(ClaimStatus.CLAIMED),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlatformBadge(item.platform)
+                FreeTypeBadge(item.freeType)
+                if (item.isF2pConversion) {
+                    Pill2("F2P 转付费")
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            FreebieMetaLine(item)
+
+            if (item.isWorthClaiming || item.canAutoClaim) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // 没确认风险 / 没打开开关时不出现自动按钮：点一下再被拒是坏体验
+                    if (item.canAutoClaim && autoClaimUnlocked) {
+                        TextButton(onClick = onAutoClaim, enabled = !claiming) {
+                            if (claiming) {
+                                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    Icons.Default.SmartToy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Spacer(Modifier.size(6.dp))
+                            Text("自动入库")
+                        }
+                    }
+                    TextButton(onClick = onOpenUrl) {
+                        Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("去领取")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pill2(text: String) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

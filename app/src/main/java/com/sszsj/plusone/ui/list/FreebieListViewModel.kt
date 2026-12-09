@@ -1,0 +1,145 @@
+package com.sszsj.plusone.ui.list
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sszsj.plusone.di.ServiceLocator
+import com.sszsj.plusone.domain.ClaimStatus
+import com.sszsj.plusone.domain.FreebieFilter
+import com.sszsj.plusone.domain.FreebieView
+import com.sszsj.plusone.domain.Platform
+import com.sszsj.plusone.domain.SortMode
+import com.sszsj.plusone.automation.steam.ClaimOutcome
+import com.sszsj.plusone.automation.steam.SteamClaimEngine
+import com.sszsj.plusone.automation.steam.describe
+import com.sszsj.plusone.data.settings.SettingsStore
+import kotlinx.coroutines.launch
+
+class FreebieListViewModel(
+    private val settings: SettingsStore = ServiceLocator.settings,
+    private val steam: SteamClaimEngine = ServiceLocator.steamEngine,
+) : ViewModel() {
+
+    private val repository = ServiceLocator.repository
+
+    val items = repository.items
+    val sync = repository.sync
+    val settingsState = settings.state
+
+    var filter by mutableStateOf(FreebieFilter())
+        private set
+
+    /** 领取结果要给人看，所以放在 UI 状态里而不是日志里。 */
+    var claimMessage by mutableStateOf<String?>(null)
+        private set
+
+    var claimingId by mutableStateOf<String?>(null)
+        private set
+
+    init {
+        viewModelScope.launch {
+            repository.ensureSeedData()
+            repository.refresh()
+        }
+    }
+
+    fun refresh(force: Boolean = false) = viewModelScope.launch { repository.refresh(force) }
+
+    fun setQuery(query: String) {
+        filter = filter.copy(query = query)
+    }
+
+    fun togglePlatform(platform: Platform) {
+        filter = filter.copy(
+            platforms = if (platform in filter.platforms) filter.platforms - platform
+            else filter.platforms + platform,
+        )
+    }
+
+    fun setShowExpired(value: Boolean) {
+        filter = filter.copy(showExpired = value)
+    }
+
+    fun setSort(sort: SortMode) {
+        filter = filter.copy(sort = sort)
+    }
+
+    fun clearClaimMessage() {
+        claimMessage = null
+    }
+
+    /** 单条自动入库：结果一律落成一句人话，成功才改本地状态。 */
+    fun autoClaim(item: FreebieView) {
+        if (claimingId != null) return
+        claimingId = item.id
+        viewModelScope.launch {
+            val outcome = steam.claim(item)
+            if (outcome is ClaimOutcome.Claimed || outcome is ClaimOutcome.AlreadyOwned) {
+                repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)
+            }
+            claimingId = null
+            claimMessage = outcome.describe()
+        }
+    }
+
+    /** 批量：串行、受配额约束，遇到限流立刻停。 */
+    fun autoClaimAll(candidates: List<FreebieView>) {
+        if (claimingId != null) return
+        viewModelScope.launch {
+            var claimed = 0
+            var stopped: String? = null
+            for (item in candidates.filter { it.canAutoClaim }) {
+                claimingId = item.id
+                val outcome = steam.claim(item)
+                when (outcome) {
+                    is ClaimOutcome.Claimed, is ClaimOutcome.AlreadyOwned -> {
+                        repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)
+                        claimed++
+                        kotlinx.coroutines.delay(com.sszsj.plusone.di.ServiceLocator.quotaPolicy.jitterDelay())
+                    }
+
+                    is ClaimOutcome.RateLimited -> {
+                        stopped = outcome.describe()
+                        break
+                    }
+
+                    is ClaimOutcome.NeedLogin -> {
+                        stopped = outcome.describe()
+                        break
+                    }
+
+                    else -> Unit
+                }
+            }
+            claimingId = null
+            claimMessage = when {
+                stopped != null -> "已领取 $claimed 个。$stopped"
+                claimed == 0 -> "没有可自动领取的条目（需要 keep + 高可信 + 未过期）"
+                else -> "已领取 $claimed 个。可以在「已领取」里查看。"
+            }
+        }
+    }
+
+    fun markClaimed(id: String) = viewModelScope.launch {
+        repository.setClaimStatus(id, ClaimStatus.CLAIMED)
+    }
+
+    fun markIgnored(id: String) = viewModelScope.launch {
+        repository.setClaimStatus(id, ClaimStatus.IGNORED)
+    }
+
+    fun markUnclaimed(id: String) = viewModelScope.launch {
+        repository.setClaimStatus(id, ClaimStatus.UNCLAIMED)
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { FreebieListViewModel() }
+        }
+    }
+}

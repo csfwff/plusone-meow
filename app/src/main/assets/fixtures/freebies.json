@@ -1,0 +1,133 @@
+[
+  {
+    "id": "steam-367520",
+    "platform": "steam",
+    "title": "Hollow Knight（样例）",
+    "url": "https://store.steampowered.com/app/367520/",
+    "free_type": "keep",
+    "status": "active",
+    "start_at": "2026-12-08T00:00:00Z",
+    "end_at": "2026-12-20T18:00:00Z",
+    "source": "steam_api",
+    "confidence": "high",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "app_id": "367520",
+      "sub_id": "123456",
+      "original_price": "¥ 58.00",
+      "is_f2p_conversion": false,
+      "claim_channel": "api"
+    }
+  },
+  {
+    "id": "steam-4790710",
+    "platform": "steam",
+    "title": "山海幻境：无限篇（样例 · F2P 转付费）",
+    "url": "https://store.steampowered.com/app/4790710/",
+    "free_type": "keep",
+    "status": "active",
+    "start_at": "2026-12-02T02:00:00Z",
+    "end_at": "2026-12-16T09:00:00Z",
+    "source": "keylol",
+    "confidence": "medium",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "app_id": "4790710",
+      "original_price": "¥ 42.00",
+      "is_f2p_conversion": true,
+      "claim_channel": "page"
+    }
+  },
+  {
+    "id": "epic-bread-and-fred",
+    "platform": "epic",
+    "title": "Bread and Fred（样例）",
+    "url": "https://store.epicgames.com/zh-CN/p/bread-and-fred-1db362",
+    "free_type": "keep",
+    "status": "active",
+    "start_at": "2026-12-08T16:00:00Z",
+    "end_at": "2026-12-15T16:00:00Z",
+    "source": "epic_api",
+    "confidence": "medium",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "original_price": "¥ 47.00",
+      "is_f2p_conversion": false,
+      "claim_channel": "manual"
+    }
+  },
+  {
+    "id": "steam-730-limited",
+    "platform": "steam",
+    "title": "Counter-Strike 2 免费周末（样例 · 限时试玩）",
+    "url": "https://store.steampowered.com/app/730/",
+    "free_type": "limited",
+    "status": "active",
+    "start_at": "2026-12-11T16:00:00Z",
+    "end_at": "2026-12-14T18:00:00Z",
+    "source": "steam_api",
+    "confidence": "high",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "app_id": "730",
+      "original_price": "¥ 0.00",
+      "is_f2p_conversion": false,
+      "claim_channel": "manual"
+    }
+  },
+  {
+    "id": "fanatical-gift-of-the-week",
+    "platform": "other",
+    "title": "Fanatical 周免 Key（样例 · 需领 Key）",
+    "url": "https://www.fanatical.com/",
+    "free_type": "key",
+    "status": "active",
+    "start_at": "2026-12-08T00:00:00Z",
+    "end_at": "2026-12-18T00:00:00Z",
+    "source": "fanatical",
+    "confidence": "low",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "is_f2p_conversion": false,
+      "claim_channel": "manual"
+    }
+  },
+  {
+    "id": "steam-570-dlc",
+    "platform": "steam",
+    "title": "Dota 2 原声带（样例 · DLC）",
+    "url": "https://store.steampowered.com/app/570/",
+    "free_type": "dlc",
+    "status": "active",
+    "start_at": "2026-12-01T00:00:00Z",
+    "end_at": "2026-12-30T00:00:00Z",
+    "source": "steam_api",
+    "confidence": "low",
+    "fetched_at": "2026-12-09T00:00:00Z",
+    "extra": {
+      "app_id": "570",
+      "is_f2p_conversion": false,
+      "claim_channel": "manual"
+    }
+  },
+  {
+    "id": "steam-1061090",
+    "platform": "steam",
+    "title": "已结束的样例条目",
+    "url": "https://store.steampowered.com/app/1061090/",
+    "free_type": "keep",
+    "status": "expired",
+    "start_at": "2026-11-20T00:00:00Z",
+    "end_at": "2026-12-01T18:00:00Z",
+    "source": "steam_api",
+    "confidence": "high",
+    "fetched_at": "2026-12-01T18:30:00Z",
+    "extra": {
+      "app_id": "1061090",
+      "sub_id": "654321",
+      "original_price": "¥ 68.00",
+      "is_f2p_conversion": false,
+      "claim_channel": "api"
+    }
+  }
+]

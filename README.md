@@ -1,0 +1,268 @@
+# 喜加一喵 · PlusOne Meow
+
+> 手机端的喜加一信息聚合 + **本地**辅助领取工具。
+> 不代管账号、不做假入库、不绕验证码、所有自动化只在本机执行，失败一律交还给你。
+
+规则来源：本仓库根目录的 `plusone v0.6.md`（v0.5 已被它明确取代）。
+本 README 只写"怎么用"和"实现与规格的差异"，规格本身不重抄。
+
+---
+
+## 1. 目录
+
+```
+app/                      Android App（Kotlin + Compose，单 module）
+  src/main/java/com/sszsj/plusone/
+    automation/steam/     Steam 入库：硬校验、包号解析、配额、结果映射
+    automation/epic/      Epic 页面状态机 + 外置选择器
+    automation/web/       WebView 会话、UA、PageDriver
+    automation/search/    手动逃生舱的原生搜索
+    data/                 DTO、Room、CDN 三级降级、设置
+    domain/               枚举、过滤排序、视图模型
+    ui/                   Compose 界面
+  src/main/assets/
+    fixtures/             内置样例数据（首次启动/断网时不白屏）
+    epic-selectors.json   Epic 选择器（可被数据仓库热更新覆盖）
+  src/test/               JVM 单元测试（判据、配额、解析、过滤、核验）
+tools/
+  analyze_capture.py      分析真机抓下来的页面（只看文件，不联网）
+```
+
+**采集端与数据不在本仓库**，在公开仓库 `csfwff/plusone-meow-data`（采集 + Actions + JSON），
+原因见第 3 节：raw / jsDelivr 对私有仓库一律 404，App 运行时要能直接拉。
+
+## 2. 构建
+
+本机已装 Android SDK（platform 36/37、build-tools 36）与 JDK 25。
+
+```bash
+# 仓库里已带 gradle wrapper
+./gradlew assembleDebug          # 产物：app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest      # JVM 单测
+./gradlew installDebug           # 真机/模拟器安装（需 adb 已连）
+```
+
+版本矩阵（钉死，别随手升）：
+
+| 组件 | 版本 | 为什么是这个 |
+|---|---|---|
+| Gradle | 9.9.3 | 能在 JDK 25 上跑 |
+| AGP | 9.5.3 | 与 Gradle 9 配套；**Kotlin 支持已内置，不能再应用 `kotlin-android` 插件** |
+| Kotlin | 2.3.21 | KSP 2.3.15 支持的最高 Kotlin（Room 需要 KSP） |
+| Compose BOM | 2026.06.01（Compose 1.11.4） | 更高版本的 AAR 要求 `compileSdk 37.1`，而 SDK 仓库里只有 37.0 |
+| compileSdk | 37 | OkHttp 5.5.1 要求 ≥37 |
+| minSdk | 26 | `java.time` 与自适应图标都够用 |
+
+## 3. 首次使用
+
+1. 装 APK → 打开。第一次启动会灌入内置样例数据，**不会白屏**。
+2. 设置 → 数据源：填 `csfwff/plusone-meow-data`（可写成 `owner/repo@branch`，或直接贴任意 base URL）。
+   留空/占位时会一直用样例数据，不会白等网络。
+   降级顺序固定 raw → Pages → jsDelivr（jsDelivr 缓存最久，只能做第三档）。
+3. 设置 → 自动化：先读风险说明并确认，开关才会解锁。**三个自动化开关默认全关。**
+4. 要登录 Steam：在条目上点「去领取」或「自动入库」，会在 App 内打开 WebView；登录（含 2FA）由你手动完成，
+   Cookie 只落在本机。App 不读取、不上传任何凭证。
+
+## 4. 实现与规格的差异（重要）
+
+这些不是偷懒，是照 v0.6 的判据实测后不得不改的地方。
+
+### 4.1 Steam：加了「发请求前硬校验」
+
+v0.6 §4.4 的通道判据是「页面存在 `section#game_area_purchase_section_add_to_cart_<subid>` + `form[name^=add_to_cart_]`」。
+但真实页面里 CS2 页面上**确实**有 `add_to_cart_54029` 与 `input[name=subid][value=54029]`，
+而那是 **$14.99 的 Prime 升级包**（证据：`_research/page_730.html:1212-1233`）。
+
+所以实现里 DOM 只当线索：**发请求前先用 `appdetails` 复核 `discount_percent == 100 && final == 0`**，
+不满足就只给「打开商店页」。这条闸门同时挡住了误判和"对已涨价条目白打一次请求"。
+（`automation/steam/SteamClaimEngine.kt`、`app/src/test/.../SubIdParserTest.kt`）
+
+### 4.2 Steam：404 的语义分两种
+
+未登录时对任何 subID 都 404，所以 `404 + 未登录 → NEED_LOGIN`；
+但**已登录还 404** 说明是包不可用，实现里新增 `PACKAGE_UNAVAILABLE`
+（"该包当前不可领取，不要重试"），而不是叫已登录的用户去重新登录。
+
+### 4.3 Steam：通道二**已用真机证实成立**（但默认仍关闭）
+
+2026-12-09 在真机上用登录态验证了 app `2073620`（暗区突围：无限）。抓下来的购买区里有：
+
+```html
+<div class="btn_addtocart btn_packageinfo">
+  <span role="button" class="btn_blue_steamui btn_medium"
+        onclick="AddFreeLicense( 1268275, &quot;暗区突围：无限&quot; );">
+    <span>添加到库</span>
+  </span>
+</div>
+```
+
+结论（三条都成立）：
+
+1. **常驻 F2P 页面登录后确实渲染「添加到库」**，而且就在 `section_free_<appid>` 区块里；
+2. **包号直接内联在按钮的 `onclick` 里**（`1268275`），不需要点、也不需要抓 XHR；
+3. **原生 OkHttp 带 Cookie 就能读到同样的内容**——通道二不依赖 WebView，WebView 只是"曾经验证过它存在"。
+
+因此判定规则定为：
+
+* `AddFreeLicense(n)` 内联参数 → 最强证据（`SubIdSource.PAGE_INLINE`），常驻 F2P 只认这一种；
+* `data-packageid` → 同样算内联证据；
+* `add_to_cart` 表单里的 `subid` → 只算弱证据（`PAGE_FORM`），**不能**用来给常驻 F2P 兜底，
+  因为 CS2 页面上它指向 $14.99 的 Prime 包。
+
+开关仍默认关闭，理由是"是否愿意让 App 自动往账号里加 F2P 授权"是用户的决定，不是技术决定。
+开启后，设置页会明确写出这条已实测的证据。
+
+### 4.4 没有后台任务、没有推送
+
+按定稿选择，不做 WorkManager / 常驻服务 / 通知权限：
+
+* 打开 App 或点刷新才同步；
+* 临期提醒改成 App 内横幅（默认 <6 小时）与角标（<1 小时）；
+* 因此 v0.6 §4.6 的"新条目推送 / 静默时段"没有实现。
+
+### 4.5 Epic：四步流程只能走到"结算前"
+
+探测结论（Wayback 快照 + 线上 bundle，因为 `store.epicgames.com` 对非浏览器客户端直接 403）：
+
+* 主按钮是 `[data-testid="purchase-cta-button"]`，SSR 时带 `disabled=""`，hydrate 后才启用；
+* 文案会变（获取 / 立即购买 / 已在库中），**只能锚 testid**；
+* 结算 UI 是运行时注入的**跨域 iframe**（`${paymentWebBase}/payment/.../purchase?...`），
+  服务端 HTML 里 `webPurchaseContainer` 出现 0 次 —— WebView 物理上点不进去。
+
+所以四步状态机照做，但一旦检测到 purchase 容器就立刻 `NEED_MANUAL`。
+选择器全部外置在 `app/src/main/assets/epic-selectors.json`，代码里没有任何 `[data-testid=...]` 字面量。
+
+### 4.6 采集端：Epic 的 URL 来自 `offerMappings[0].pageSlug`
+
+免费游戏的 `productSlug` 是 `null`，`urlSlug` 是裸 hex（不是 URL 段）。
+用错字段会让所有 Epic 链接失效。判据是双层嵌套：
+`promotions.promotionalOffers[0].promotionalOffers[0].discountSetting.discountPercentage == 0`
+**且** `price.totalPrice.discountPrice == 0` **且**当前时间在窗口内
+——否则"今晚 0 点才开始免费"的条目会被误判成现在免费。
+
+## 5. 真机验证清单
+
+- [ ] `adb devices` 能看到设备；`./gradlew installDebug` 能装上
+- [ ] 首屏有样例数据，且顶部提示"显示内置样例数据"
+- [ ] 设置里填数据源后能拉到真实数据（`version.json` 304 时不会重复拉全量）
+- [ ] Steam 登录后：诊断页显示"已登录（检测到 steamLoginSecure）"
+- [ ] 诊断页解析 app 570 / 730 / 4790710，确认页面形态分别是「纯 F2P」/「有加购表单（付费包）」/「纯 F2P」
+- [ ] 诊断页解析一个**正在限免**的游戏，看 `AddFreeLicense()` / `data-packageid` 到底有没有值
+      —— 这一步决定通道二要不要打开
+- [ ] WebView 右上角下载图标能把 `#game_area_purchase` 存成文件，`adb pull` 能取出来
+- [ ] 自动入库跑通一次后：`purchaseresultdetail` 判为成功，条目变「已领取」
+
+## 6. 合规与红线
+
+* 自动化默认关闭，首次启用必须过风险确认；
+* 不读、不传、不存密码 / Cookie / 2FA / sessionid；所有请求只在本机发起；
+* 不实现任何验证码绕过，检测到 hCaptcha 立即挂起等你操作；
+* 成功文案只写「授权已添加」，不承诺"永久入库"——F2P 包产生的 Complimentary license
+  可能不出现在库列表、游戏数也不 +1（规格 §10 第 9/10 条）；
+* 采集端只跑在 GitHub Actions 上，公开数据、公开可审计。
+
+---
+
+## 7. 当前已验证到哪一步
+
+### 已在本机验证
+
+| 项目 | 结果 |
+|---|---|
+| `./gradlew assembleDebug` | ✅ BUILD SUCCESSFUL，产出 `app/build/outputs/apk/debug/app-debug.apk` |
+| APK 清单 | ✅ `package=com.sszsj.plusone`、`label=喜加一喵`、`minSdk=26`、`targetSdk=36` |
+| `./gradlew testDebugUnitTest` | ✅ **42 个单测全通过**（判据 12 / 配额 6 / 包号解析 5 / 领取核验 4 / 数据源 8 / 过滤排序 7） |
+| `python collect.py --out data`（在 `plusone-meow-data` 里） | ✅ 三个源真实跑通，产出 `data/freebies.json` + `data/version.json` |
+
+### 已在真机验证（小米 22081212C / Android 15 / 1220×2712）
+
+- ✅ `adb install` 成功，冷启动 ~2.1s，无启动崩溃
+- ✅ 首屏、详情、设置、手动入口、诊断页全部正常渲染
+- ✅ 未配置数据源时显示「未配置数据源 · 显示内置样例」，不再空等 45 秒
+- ✅ 诊断页**实时**拉取 app 730 商店页（159 KB）并解析成功
+- ✅ 手动入口原生搜索：Steam 返回真实结果（Counter-Strike 2 等），Epic 无结果时自动降级到商店搜索页
+- ✅ 自动化开关、风险确认对话、配额显示（0/25）均按预期工作
+- ✅ **登录态抓取**：app 2073620 抓到整页 519 KB + 购买区 2.1 KB，从中读出 `AddFreeLicense( 1268275, ... )`
+- ✅ **通道二在原生 HTTP 侧同样成立**：诊断页用 OkHttp（带 Cookie、无 WebView）解析同一页面，
+  得到 `AddFreeLicense() 参数：1268275`、`通道二可用包号：1268275`
+- ✅ 深链 `plusone://diag?app=2073620` 可直达诊断页并自动解析
+
+### 诊断页在真机上给出的关键结论（app 730）
+
+```
+页面形态：有加购表单（可能是限免，也可能是付费包，需外部校验）
+加购 section id：54029
+form 内 input[subid]：54029
+AddFreeLicense() 参数：无
+data-packageid：无
+通道二可用包号：无
+```
+
+这条实测一次性证实了两件事：
+
+1. v0.6 §4.4 的 DOM 判据在**真实页面**上会把 CS2 的 $14.99 Prime 包当成免费包
+   —— 发请求前的 `appdetails` 硬校验不是保险，是必需品；
+2. **未登录**时通道二依赖的 `AddFreeLicense(...)` 与 `data-packageid` 一个都没有
+   —— 这也是为什么必须登录后再验证（登录后的结论见下一节，通道二成立）。
+
+### 真机暴露并已修掉的问题
+
+- **主题**：只设了 `surfaceVariant`，`surfaceContainer*` 还是默认紫调，卡片在真机上是紫色的
+  → 补齐整套 surface 容器色。
+- **首屏空等**：占位仓库也会真发请求，最多等 45 秒才回退样例
+  → 识别占位仓库后直接显示样例并提示去配置。
+- **搜索卡住**：Epic 的 GraphQL 慢会把 Steam 的结果一起拖住
+  → 两个平台并行、谁先回来谁先上屏；Epic 单独用 8 秒超时的客户端。
+- **超时反噬**：给 Steam 也上了短超时，结果国内移动网络下 6 秒必死
+  → Steam 保留宽松超时，只收紧 Epic；裸 socket 报错翻译成「连不上 Steam（网络超时…）」。
+- **键盘挡结果**：搜索时不再收起键盘 → 搜索前自动收起。
+- **批量入口骗人**：自动化没开也显示「一键领取」，点了只会得到一句"未开启"
+  → 只在真的能发请求时才显示。
+
+### 真机跑通的一次完整领取（app 2073620，2026-12-09）
+
+| 阶段 | 发生了什么 |
+|---|---|
+| 预检 | `appdetails`：`is_free=true`、`type=game`、无 `price_overview` → 判定为「常驻 F2P」，走通道二 |
+| 取包号 | 登录态页面里读到 `AddFreeLicense( 1268275, ... )` → `SubIdSource.PAGE_INLINE` |
+| 发请求 | `POST /freelicense/addfreelicense/1268275`，配额从 0/25 → **1/25** |
+| Steam 响应 | **`[]`（空数组）** —— 既不是 `purchaseresultdetail` 也不是 `error` |
+| 页面变化 | 商店页从「添加到库」变成 **「在库中」**（绿色横幅），`AddFreeLicense` 从页面消失 |
+| 再解析 | `AddFreeLicense() 参数：无` → 「没有可用包号，不会发送任何请求」，**幂等**成立 |
+| 授权页 | 今天新增一行，物品列显示 **`CA_CN`**；抓 HTML 后看到它是 `RemoveFreeLicense( 1268275, 'Q0FfQ04=' )` —— 包号与本次 subId 一致，`Q0FfQ04=` 解码就是 `CA_CN`，获取方式「免费赠送」 |
+
+最后一行是最有价值的发现：**F2P 授权在授权页里显示的是内部包名，不是游戏名。**
+
+* 我第一眼按游戏名找「暗区突围」没找到，差点判成"没加进去"；
+* 实际它就在第一行，叫 `CA_CN`，靠 `RemoveFreeLicense( 1268275, ... )` 里的包号才能确认身份；
+* 也就是说 §10 第 9 条那个坑不是"看不见"，而是"看得见但认不出"。
+
+另外 `[]` 确实不能当成功：它只是"没给结果码"，真正的证据是页面状态变化。
+新增的 `ClaimVerifier` 就是干这个的——收到 `[]` 后复查一次商店页，`AddFreeLicense(n)` 消失才判已拥有。
+
+### 仍未验证
+
+- **Steam 真实入库的成功判定**：需要真的发一次 `POST /freelicense/addfreelicense/{subID}`。
+  诊断页现在有「执行一次入库」按钮，会先做完全部校验再发，结果直接显示 code。
+- **Epic 四步自动**：选择器来自快照，`store.epicgames.com` 对非浏览器客户端一律 403，
+  真机上是否还对得上只能靠你点一次看结果。
+
+## 8. 调试用深链
+
+诊断页支持带上 app id 直达并自动解析（省得手动找入口）：
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "plusone://diag?app=2073620"
+```
+
+抓取文件落在外部私有目录，`adb pull` 直接取：
+
+```bash
+adb pull /sdcard/Android/data/com.sszsj.plusone/files/captures
+python tools/analyze_capture.py <目录>
+```
+
+真机第一次跑，建议顺序：`安装 → 看首屏有没有样例数据 → 设置里填数据源 → 诊断页解析 730`，
+这四步能一次性排掉 90% 的"第一次就崩"。
+
+

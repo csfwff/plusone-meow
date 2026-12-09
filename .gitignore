@@ -1,0 +1,20 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# 调试产物（真机截图、抓下来的 HTML）
+.shots/
+
+# 本地工具链（下载的 Gradle 发行版，130MB，不入库）
+.tooling/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

@@ -17,6 +17,7 @@ import com.sszsj.plusone.ui.list.FreebieListScreen
 import com.sszsj.plusone.ui.list.FreebieListViewModel
 import com.sszsj.plusone.ui.manual.ManualEntryScreen
 import com.sszsj.plusone.ui.settings.SettingsScreen
+import com.sszsj.plusone.ui.web.GenericClaimScreen
 import com.sszsj.plusone.ui.web.WebScreen
 
 object Routes {
@@ -34,6 +35,13 @@ object Routes {
 
     const val WEB = "web?url={url}&title={title}&capture={capture}"
     const val EPIC_CLAIM = "epic?slug={slug}&url={url}"
+
+    /** 通用领取页（GOG / IndieGala / itch.io 共用），也支持深链直达。 */
+    const val WEB_CLAIM = "claim?platform={platform}&url={url}"
+    const val WEB_CLAIM_DEEPLINK = "plusone://claim?platform={platform}&url={url}"
+
+    fun webClaim(platform: String, url: String) =
+        "claim?platform=${Uri.encode(platform)}&url=${Uri.encode(url)}"
 
     /**
      * Epic 领取页深链，方便外部直接拉起状态机：
@@ -73,7 +81,7 @@ fun AppNav() {
                 onOpenDetail = { id -> navController.navigate(Routes.detail(id)) },
                 onOpenManual = { navController.navigate(Routes.MANUAL) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenUrl = { url -> openSmart(navController, url) },
+                onOpenUrl = { url, platform -> openSmart(navController, url, platform) },
                 onOpenLogin = { url ->
                     navController.navigate(Routes.web(url, "Steam 登录 / 领取", capture = false))
                 },
@@ -89,7 +97,7 @@ fun AppNav() {
             DetailScreen(
                 id = id,
                 onBack = { navController.popBackStack() },
-                onOpenUrl = { url -> openSmart(navController, url) },
+                onOpenUrl = { url, platform -> openSmart(navController, url, platform) },
                 vm = vm,
             )
         }
@@ -97,7 +105,7 @@ fun AppNav() {
         composable(Routes.MANUAL) {
             ManualEntryScreen(
                 onBack = { navController.popBackStack() },
-                onOpenUrl = { url -> openSmart(navController, url) },
+                onOpenUrl = { url -> openSmart(navController, url, null) },
             )
         }
 
@@ -118,7 +126,7 @@ fun AppNav() {
             DiagnosticsScreen(
                 initialAppId = entry.arguments?.getString("app").orEmpty(),
                 onBack = { navController.popBackStack() },
-                onOpenUrl = { url -> openSmart(navController, url) },
+                onOpenUrl = { url -> openSmart(navController, url, null) },
                 onOpenCapture = { url ->
                     navController.navigate(Routes.web(url, "抓取（诊断）", capture = true))
                 },
@@ -160,6 +168,21 @@ fun AppNav() {
         }
 
         composable(
+            route = Routes.WEB_CLAIM,
+            arguments = listOf(
+                navArgument("platform") { type = NavType.StringType },
+                navArgument("url") { type = NavType.StringType },
+            ),
+            deepLinks = listOf(navDeepLink { uriPattern = Routes.WEB_CLAIM_DEEPLINK }),
+        ) { entry ->
+            GenericClaimScreen(
+                profileId = entry.arguments?.getString("platform").orEmpty(),
+                url = entry.arguments?.getString("url").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
             route = Routes.EPIC_CLAIM,
             arguments = listOf(
                 navArgument("slug") { type = NavType.StringType },
@@ -175,23 +198,55 @@ fun AppNav() {
 }
 
 /**
- * 打开链接的策略：Epic 商品页走专用页（可选自动流程），其它走普通 WebView。
- * 诊断模式打开时，普通 WebView 也允许抓取整页。
+ * 打开链接的策略：
+ * 1. Epic 商品页 → 专用领取页（slug 从 URL 里能稳定解析出来）；
+ * 2. GOG / IndieGala / itch.io → 通用领取页（**按条目平台判断，不看 URL 域名**——
+ *    GamerPower 给的链接指向它自己的跳转页，域名判断会把 itch 条目开成普通网页）；
+ * 3. 其余 → 普通 WebView（诊断模式打开时允许抓取）。
  */
-private fun openSmart(navController: androidx.navigation.NavController, url: String) {
+private fun openSmart(
+    navController: androidx.navigation.NavController,
+    url: String,
+    platform: com.sszsj.plusone.domain.Platform?,
+) {
     val capture = ServiceLocator.settings.state.value.debugDiagnostics
-    val slug = extractEpicSlug(url)
-    if (slug != null) {
-        navController.navigate(Routes.epicClaim(slug, url))
-    } else {
-        navController.navigate(
-            Routes.web(
-                url,
-                if (url.contains("steampowered")) "Steam" else "打开页面",
-                capture = capture,
-            ),
-        )
+
+    val epicSlug = extractEpicSlug(url)
+    if (platform == com.sszsj.plusone.domain.Platform.EPIC && epicSlug != null) {
+        navController.navigate(Routes.epicClaim(epicSlug, url))
+        return
     }
+
+    val profileId = when (platform) {
+        com.sszsj.plusone.domain.Platform.INDIEGALA -> "indiegala"
+        com.sszsj.plusone.domain.Platform.ITCH -> "itch"
+        com.sszsj.plusone.domain.Platform.GOG -> "gog"
+        else -> claimProfileForUrl(url)
+    }
+    if (profileId != null) {
+        navController.navigate(Routes.webClaim(profileId, url))
+        return
+    }
+
+    navController.navigate(
+        Routes.web(
+            url,
+            when {
+                url.contains("steampowered") -> "Steam"
+                url.contains("epicgames") -> "Epic"
+                else -> "打开页面"
+            },
+            capture = capture,
+        ),
+    )
+}
+
+/** 手动入口只有 URL、没有平台信息时的兜底判断。 */
+private fun claimProfileForUrl(url: String): String? = when {
+    url.contains("indiegala.com", ignoreCase = true) -> "indiegala"
+    url.contains("itch.io", ignoreCase = true) -> "itch"
+    url.contains("gog.com", ignoreCase = true) -> "gog"
+    else -> null
 }
 
 private fun extractEpicSlug(url: String): String? {

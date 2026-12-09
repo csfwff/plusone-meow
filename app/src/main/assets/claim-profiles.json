@@ -1,0 +1,35 @@
+{
+  "profiles": [
+    {
+      "id": "indiegala",
+      "label": "IndieGala",
+      "ctaTexts": ["领取", "免费领取", "Get", "Get it free", "Claim", "Add to library", "Add to account"],
+      "confirmTexts": ["确认", "领取", "Claim", "Confirm", "Add to library", "OK", "是"],
+      "successTexts": ["已在库", "已添加", "成功", "Success", "Added", "already"],
+      "ownedTexts": ["已在库", "已拥有", "In library", "Already", "已在帐号"],
+      "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal, .popup",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .h-captcha"
+    },
+    {
+      "id": "itch",
+      "label": "itch.io",
+      "ctaTexts": ["Download", "下载", "Download or claim", "Claim"],
+      "confirmTexts": ["Claim", "领取", "Download", "No thanks, just take me to the downloads", "No thanks"],
+      "successTexts": ["You own this", "已拥有", "owned"],
+      "ownedTexts": ["You own this", "已拥有", "owned"],
+      "dialogSelector": "[role=\"dialog\"], .modal, .lightbox, #user_access",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .cf-turnstile"
+    },
+    {
+      "id": "gog",
+      "label": "GOG",
+      "entryUrl": "https://www.gog.com/",
+      "ctaTexts": ["领取", "免费领取", "立即领取", "Get it free", "Claim", "Add to library", "添加到库"],
+      "confirmTexts": ["确认", "Continue", "Confirm", "Add to library", "OK"],
+      "successTexts": ["已在库", "已添加到库", "In library", "Owned", "感谢"],
+      "ownedTexts": ["已在库", "In library", "Owned"],
+      "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
+    }
+  ]
+}

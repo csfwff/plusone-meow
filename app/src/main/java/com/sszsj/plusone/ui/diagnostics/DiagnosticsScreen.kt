@@ -134,7 +134,7 @@ fun DiagnosticsScreen(
 
             Text("购买区形态探测", style = MaterialTheme.typography.titleMedium)
             Text(
-                "输入 app id（例如 570 / 730 / 4790710），App 会带登录态拉一次商店页并解析购买区。",
+                "带登录态解析商店页购买区",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -208,8 +208,7 @@ fun DiagnosticsScreen(
 
             Text("登录态抓取", style = MaterialTheme.typography.titleMedium)
             Text(
-                "这条链路才是决定「通道二」成不成立的关键：用登录态打开下面任意一个 F2P 页面，" +
-                    "点右上角下载图标，App 会把整页 + 购买区一起存下来，我用 adb pull 出来看真实 DOM。",
+                "用登录态打开页面，右上角下载图标可抓取整页与购买区",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

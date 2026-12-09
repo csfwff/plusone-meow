@@ -27,6 +27,7 @@ class SettingsStore(context: Context) {
         steamAutoClaimEnabled = prefs.getBoolean(KEY_STEAM_AUTO, false),
         steamChannelTwoEnabled = prefs.getBoolean(KEY_STEAM_CH2, false),
         epicAutoClaimEnabled = prefs.getBoolean(KEY_EPIC_AUTO, false),
+        webAutoClaimEnabled = prefs.getBoolean(KEY_WEB_AUTO, false),
         lastHash = prefs.getString(KEY_LAST_HASH, null),
         lastSyncAt = prefs.getLong(KEY_LAST_SYNC, 0L),
         lastEndpoint = prefs.getString(KEY_LAST_ENDPOINT, null),
@@ -47,6 +48,7 @@ class SettingsStore(context: Context) {
     fun setSteamAutoClaim(value: Boolean) = update { it.putBoolean(KEY_STEAM_AUTO, value) }
     fun setSteamChannelTwo(value: Boolean) = update { it.putBoolean(KEY_STEAM_CH2, value) }
     fun setEpicAutoClaim(value: Boolean) = update { it.putBoolean(KEY_EPIC_AUTO, value) }
+    fun setWebAutoClaim(value: Boolean) = update { it.putBoolean(KEY_WEB_AUTO, value) }
     fun setDebugDiagnostics(value: Boolean) = update { it.putBoolean(KEY_DIAG, value) }
 
     fun markSynced(hash: String?, endpoint: String?, epochMillis: Long) = update {
@@ -90,6 +92,7 @@ class SettingsStore(context: Context) {
         private const val KEY_STEAM_AUTO = "steam_auto_claim"
         private const val KEY_STEAM_CH2 = "steam_channel_two"
         private const val KEY_EPIC_AUTO = "epic_auto_claim"
+        private const val KEY_WEB_AUTO = "web_auto_claim"
         private const val KEY_LAST_HASH = "last_hash"
         private const val KEY_LAST_SYNC = "last_sync_at"
         private const val KEY_LAST_ENDPOINT = "last_endpoint"
@@ -106,6 +109,7 @@ data class AppSettings(
     val steamAutoClaimEnabled: Boolean,
     val steamChannelTwoEnabled: Boolean,
     val epicAutoClaimEnabled: Boolean,
+    val webAutoClaimEnabled: Boolean,
     val lastHash: String?,
     val lastSyncAt: Long,
     val lastEndpoint: String?,

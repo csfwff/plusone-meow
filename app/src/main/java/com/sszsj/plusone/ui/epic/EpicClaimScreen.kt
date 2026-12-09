@@ -118,8 +118,7 @@ fun EpicClaimScreen(
                     }
                     if (!settings.epicAutoClaimEnabled) {
                         Text(
-                            "Epic 自动流程当前关闭：点「开始」只会检查页面状态并提示你手动操作。" +
-                                "到设置里确认风险后可打开。",
+                            "自动流程未开启：只检查页面状态，不点击。",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

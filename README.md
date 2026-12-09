@@ -157,6 +157,27 @@ F2P 那条路的实测：
 **且** `price.totalPrice.discountPrice == 0` **且**当前时间在窗口内
 ——否则"今晚 0 点才开始免费"的条目会被误判成现在免费。
 
+### 4.7 GOG / IndieGala / itch.io：只有网页，按文案领取
+
+这三家没有可用的公开领取接口，只能在 WebView 里点。差异被抽成 `assets/claim-profiles.json`：
+
+| 平台 | 领取入口 | 形态（据实测/描述） |
+|---|---|---|
+| **GOG** | **首页** `gog.com`（不是商品页） | 登录后首页会出现赠品横幅，点一下自动入库 |
+| **IndieGala** | 赠品页 | 有「领取 / Get it free」按钮，可能先弹窗再确认，常见人机验证 |
+| **itch.io** | 商品页 | 「Download」→ 弹窗里「Claim」才真正入账 |
+
+实现要点：
+
+* **完全没有 testid 依赖**，只按文案匹配（中英两套），因为这三家没有可信的 DOM 样本；
+* 匹配是**去除空白后的精确相等**，避免把「立即购买」误判成「立即领取」；
+* 认不出的状态一律 `NEED_MANUAL`；出现密码框 → `NEED_LOGIN`；出现验证码 widget → `NEED_CAPTCHA`；
+* 开关独立（设置 → 「GOG / IndieGala / itch.io」），默认关闭。
+
+**验证状态**：GOG 横幅需要一个正在进行的赠品才能实测，IndieGala / itch.io 需要先登录。
+目前只有代码与配置到位，**没有真机跑通过一次**——不假装它能用。
+
+
 ## 5. 真机验证清单
 
 - [ ] `adb devices` 能看到设备；`./gradlew installDebug` 能装上

@@ -46,7 +46,7 @@ import com.sszsj.plusone.ui.components.confidenceLabel
 fun DetailScreen(
     id: String,
     onBack: () -> Unit,
-    onOpenUrl: (String) -> Unit,
+    onOpenUrl: (String, com.sszsj.plusone.domain.Platform) -> Unit,
     vm: com.sszsj.plusone.ui.list.FreebieListViewModel,
 ) {
     val item by produceState<FreebieView?>(initialValue = null, id) {
@@ -126,7 +126,7 @@ fun DetailScreen(
                 if (current.canAutoClaim && settings.riskAccepted && settings.steamAutoClaimEnabled) {
                     Button(onClick = { vm.autoClaim(current) }) { Text(current.autoClaimLabel) }
                 }
-                OutlinedButton(onClick = { onOpenUrl(current.url) }) { Text("打开领取页") }
+                OutlinedButton(onClick = { onOpenUrl(current.url, current.platform) }) { Text("打开领取页") }
             }
 
             HorizontalDivider()
@@ -139,12 +139,6 @@ fun DetailScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            Text(
-                text = "说明：自动入库只在本机发起，不代管账号、不保存密码。" +
-                    "成功时也只写「授权已添加」——F2P 包产生的授权不一定会出现在库列表里。",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         vm.claimMessage?.let { message ->

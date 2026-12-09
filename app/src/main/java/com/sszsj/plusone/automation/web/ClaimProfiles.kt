@@ -1,0 +1,94 @@
+package com.sszsj.plusone.automation.web
+
+import android.content.Context
+import com.sszsj.plusone.data.model.JsonHolder
+import kotlinx.serialization.Serializable
+
+/**
+ * 通用网页领取的"配置档"。
+ *
+ * Steam 用原生端点、Epic 有自己的一套，剩下的 GOG / IndieGala / itch.io 形态各异，
+ * 共同点是**都只有网页**。与其给每家写一个状态机，不如把差异抽成配置：
+ * 登录怎么认、按钮叫什么、成功后页面长什么样。
+ *
+ * 全部按文案匹配（不猜 DOM），命中后仍要求元素可见且未 disabled；
+ * 认不出就交还用户，绝不盲点。
+ */
+@Serializable
+data class ClaimProfile(
+    val id: String,
+    val label: String,
+    /**
+     * 领取入口页。为空时用条目自己的 URL。
+     *
+     * GOG 的赠品不是商品页上的按钮，而是**首页横幅**：登录后首页会出现一个领取横幅，
+     * 点一下就自动入库（用户实测描述）。所以 GOG 这条必须固定打开首页。
+     */
+    val entryUrl: String? = null,
+    /** 领取按钮文案（中英都列上，匹配是精确相等）。 */
+    val ctaTexts: List<String>,
+    /** 点击后可能出现的弹窗里，确认按钮的文案。 */
+    val confirmTexts: List<String> = emptyList(),
+    /** 领取成功后页面出现的文案。 */
+    val successTexts: List<String> = emptyList(),
+    /** 已拥有时页面出现的文案。 */
+    val ownedTexts: List<String> = emptyList(),
+    /** 弹窗容器特征。 */
+    val dialogSelector: String = "[role=\"dialog\"], [aria-modal=\"true\"]",
+    /** 人机验证特征（只认真正渲染出来的 widget）。 */
+    val captchaSelector: String =
+        "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .h-captcha",
+)
+
+@Serializable
+data class ClaimProfilesFile(val profiles: List<ClaimProfile> = emptyList())
+
+object ClaimProfiles {
+
+    private const val ASSET = "claim-profiles.json"
+
+    /** 兜底默认值：万一 assets 读不到也不能停摆。 */
+    private val fallback = listOf(
+        ClaimProfile(
+            id = "indiegala",
+            label = "IndieGala",
+            ctaTexts = listOf("领取", "免费领取", "Get", "Get it free", "Claim", "Add to library"),
+            confirmTexts = listOf("确认", "领取", "Claim", "Confirm", "Add to library", "OK"),
+            successTexts = listOf("已在库", "已添加", "成功", "Success", "Added"),
+            ownedTexts = listOf("已在库", "已拥有", "In library", "Already"),
+        ),
+        ClaimProfile(
+            id = "itch",
+            label = "itch.io",
+            ctaTexts = listOf("Download", "下载", "Download or claim", "Claim"),
+            confirmTexts = listOf("Claim", "领取", "Download", "No thanks, just take me to the downloads"),
+            successTexts = listOf("You own this", "已拥有"),
+            ownedTexts = listOf("You own this", "已拥有", "owned"),
+        ),
+        ClaimProfile(
+            id = "gog",
+            label = "GOG",
+            // GOG 的赠品是首页横幅，不是商品页按钮
+            entryUrl = "https://www.gog.com/",
+            ctaTexts = listOf(
+                "领取", "免费领取", "立即领取", "Get it free", "Claim", "Add to library", "添加到库",
+            ),
+            confirmTexts = listOf("确认", "Continue", "Confirm", "Add to library", "OK"),
+            successTexts = listOf("已在库", "已添加到库", "In library", "Owned", "感谢"),
+            ownedTexts = listOf("已在库", "In library", "Owned"),
+        ),
+    )
+
+    fun load(context: Context): List<ClaimProfile> {
+        val text = runCatching {
+            context.assets.open(ASSET).bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return fallback
+        val parsed = runCatching {
+            JsonHolder.json.decodeFromString(ClaimProfilesFile.serializer(), text).profiles
+        }.getOrNull()
+        return parsed?.takeIf { it.isNotEmpty() } ?: fallback
+    }
+
+    fun find(context: Context, platformRaw: String): ClaimProfile? =
+        load(context).firstOrNull { it.id.equals(platformRaw, ignoreCase = true) }
+}

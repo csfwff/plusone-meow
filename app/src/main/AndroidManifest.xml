@@ -49,6 +49,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="plusone" android:host="epic" />
             </intent-filter>
+            <!-- 深链：plusone://claim?platform=itch&url=<encoded> 直达通用领取页 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="plusone" android:host="claim" />
+            </intent-filter>
         </activity>
     </application>
 

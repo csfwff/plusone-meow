@@ -55,7 +55,6 @@ fun SettingsScreen(
     var showDialog by remember { mutableStateOf<String?>(null) }
 
     val quota = remember { ServiceLocator.steamEngine.quotaSnapshot() }
-    val endpoints = remember(settings.repoInput) { RepoSpec.parse(settings.repoInput).endpoints() }
 
     Scaffold(
         topBar = {
@@ -75,7 +74,7 @@ fun SettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
 
             SectionTitle("数据源")
@@ -83,7 +82,7 @@ fun SettingsScreen(
                 value = repoText,
                 onValueChange = { repoText = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("仓库坐标 owner/repo 或完整 base URL") },
+                placeholder = { Text("owner/repo") },
                 singleLine = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,23 +93,10 @@ fun SettingsScreen(
                 }) { Text("保存并同步") }
                 OutlinedButton(onClick = { repoText = RepoSpec.DEFAULT }) { Text("恢复默认") }
             }
-            endpoints.forEach { ep ->
-                Text(
-                    "· ${ep.name}：${ep.baseUrl}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                "降级顺序固定为 raw → Pages → jsDelivr。jsDelivr 缓存最久，只能做第三降级。",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
 
             HorizontalDivider()
 
-            SectionTitle("自动化（默认关闭）")
-
+            SectionTitle("自动化")
             if (!settings.riskAccepted) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -118,12 +104,7 @@ fun SettingsScreen(
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         Text("自动化尚未启用", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "自动领取与平台的用户协议可能冲突；所有请求只在本机发起；" +
-                                "App 不代管账号、不保存密码、不绕过验证码。风险自负。",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
                         Button(onClick = { showRiskDialog = true }) { Text("阅读并确认风险") }
                     }
                 }
@@ -131,29 +112,35 @@ fun SettingsScreen(
 
             ToggleRow(
                 title = "Steam 自动入库",
-                subtitle = "只对 keep + 高可信 + 当前确实 -100% 的条目生效；请求前会再校验一次价格",
+                subtitle = "仅 keep + 高可信 + 当前确实 -100%",
                 checked = settings.steamAutoClaimEnabled,
                 enabled = settings.riskAccepted,
                 onChange = { ServiceLocator.settings.setSteamAutoClaim(it) },
             )
             ToggleRow(
-                title = "Steam 通道二（页面取包号）",
-                subtitle = "已实测：登录后常驻免费页面会渲染「添加到库」，包号内联在 AddFreeLicense(n) 里" +
-                    "（app 2073620 → 1268275）。只对页面确实渲染出该按钮的条目生效。",
+                title = "Steam 通道二",
+                subtitle = "登录后页面出现「添加到库」才生效",
                 checked = settings.steamChannelTwoEnabled,
                 enabled = settings.riskAccepted,
                 onChange = { ServiceLocator.settings.setSteamChannelTwo(it) },
             )
             ToggleRow(
-                title = "Epic 自动流程",
-                subtitle = "四步状态机 + 外置选择器；跨域结算一律交还给你。默认关闭。",
+                title = "Epic 自动领取",
+                subtitle = "点一次并观察，跨域结算交还给你",
                 checked = settings.epicAutoClaimEnabled,
                 enabled = settings.riskAccepted,
                 onChange = { ServiceLocator.settings.setEpicAutoClaim(it) },
             )
             ToggleRow(
+                title = "GOG / IndieGala / itch.io",
+                subtitle = "按按钮文案匹配，认不出就交还给你",
+                checked = settings.webAutoClaimEnabled,
+                enabled = settings.riskAccepted,
+                onChange = { ServiceLocator.settings.setWebAutoClaim(it) },
+            )
+            ToggleRow(
                 title = "诊断模式",
-                subtitle = "保留 WebView 抓取入口，用于验证页面结构",
+                subtitle = "允许在 WebView 里抓取页面",
                 checked = settings.debugDiagnostics,
                 enabled = true,
                 onChange = { ServiceLocator.settings.setDebugDiagnostics(it) },
@@ -161,54 +148,43 @@ fun SettingsScreen(
 
             HorizontalDivider()
 
-            SectionTitle("配额")
-            Text(
-                text = if (quota.allowed) {
-                    "正常：${quota.used}/${ServiceLocator.quotaPolicy.config().maxPerWindow} 次 / " +
-                        "${ServiceLocator.quotaPolicy.config().windowMinutes} 分钟"
-                } else {
-                    "受限：${quota.reason}"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                "硬限来自社区实测：Steam 30 包 / 90 分钟，本 App 保守取 25，包间 5 秒 ±1 秒。",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = {
-                ServiceLocator.quotaStore.clear()
-                showDialog = "配额与冷却已重置"
-            }) { Text("重置配额") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    if (quota.allowed) "配额 ${quota.used}/25 · 90 分钟" else quota.reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(onClick = {
+                    ServiceLocator.quotaStore.clear()
+                    showDialog = "配额与冷却已重置"
+                }) { Text("重置") }
+            }
 
             HorizontalDivider()
 
-            SectionTitle("登录数据（只在本机）")
+            SectionTitle("登录数据")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     WebViewSessionCleaner.clear(Platform.STEAM)
                     ServiceLocator.ownedProbe.invalidate()
-                    showDialog = "已清除 Steam 的 Cookie 与 WebStorage"
+                    showDialog = "已清除 Steam 登录数据"
                 }) { Text("清除 Steam") }
                 OutlinedButton(onClick = {
                     WebViewSessionCleaner.clear(Platform.EPIC)
-                    showDialog = "已清除 Epic 的 Cookie 与 WebStorage"
+                    showDialog = "已清除 Epic 登录数据"
                 }) { Text("清除 Epic") }
             }
 
             HorizontalDivider()
 
-            SectionTitle("诊断")
             OutlinedButton(onClick = onOpenDiagnostics) { Text("打开诊断页") }
 
-            HorizontalDivider()
-
-            SectionTitle("关于")
             Text(
-                "喜加一喵 0.6.0 · 自用版\n" +
-                    "数据来自公开仓库，采集端只跑在 GitHub Actions；App 不会上传任何 Cookie、sessionid 或密码。\n" +
-                    "成功文案一律写「授权已添加」：F2P 包产生的授权可能不出现在库列表里，也不承诺永久保留。",
-                style = MaterialTheme.typography.bodyMedium,
+                "喜加一喵 0.6.0 · 自用版\n数据来自公开仓库，不代管账号、不上传 Cookie。",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -220,11 +196,9 @@ fun SettingsScreen(
             title = { Text("风险说明") },
             text = {
                 Text(
-                    "1. 自动领取可能违反 Steam/Epic 的用户协议，最坏结果是账号受限，风险由你承担。\n" +
-                        "2. 所有请求只在本机发起，不存在服务器代登录/代领取。\n" +
-                        "3. App 不读取、不上传密码、Cookie、2FA；验证码一律由你手动完成。\n" +
-                        "4. 任何无法判定的情况都会交还给你，不会盲点。\n" +
-                        "5. 自动化随时可以关掉。",
+                    "自动领取可能违反平台用户协议，最坏结果是账号受限，风险自负。\n" +
+                        "所有请求只在本机发起，不读取也不上传密码、Cookie、2FA；" +
+                        "验证码一律由你手动完成；任何无法判定的情况都会交还给你。",
                 )
             },
             confirmButton = {

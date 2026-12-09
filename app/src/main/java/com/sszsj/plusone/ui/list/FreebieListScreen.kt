@@ -70,7 +70,7 @@ fun FreebieListScreen(
     onOpenDetail: (String) -> Unit,
     onOpenManual: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenUrl: (String) -> Unit,
+    onOpenUrl: (String, Platform) -> Unit,
     onOpenLogin: (String) -> Unit,
 ) {
     val items by vm.items.collectAsStateWithLifecycle()
@@ -260,7 +260,7 @@ fun FreebieListScreen(
                                 if (item.platform == Platform.STEAM && !settings.steamAutoClaimEnabled) {
                                     onOpenLogin(item.url)
                                 } else {
-                                    onOpenUrl(item.url)
+                                    onOpenUrl(item.url, item.platform)
                                 }
                             },
                         )

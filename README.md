@@ -256,6 +256,41 @@ data-packageid：无
 另外 `[]` 确实不能当成功：它只是"没给结果码"，真正的证据是页面状态变化。
 新增的 `ClaimVerifier` 就是干这个的——收到 `[]` 后复查一次商店页，`AddFreeLicense(n)` 消失才判已拥有。
 
+### Epic 全自动领取（真机 2026-12-09，`petit-planet-5f821d`）
+
+| 阶段 | 结果 |
+|---|---|
+| 打开商品页 | ✅ WebView 正常渲染，Cloudflare 不拦（脚本 curl 会 403，真浏览器不会） |
+| 找按钮 | ⚠️ `[data-testid="purchase-cta-button"]` 已失效 → **文案兜底命中「获取」** |
+| 点击 | ✅ 派发完整事件链（pointerdown / mousedown / pointerup / mouseup / click） |
+| 结果 | ✅ 页面变成「**已在库中**」，约 6 秒完成；**跨域支付 iframe 没出现** |
+| 再执行一次 | ✅ 返回 `AlreadyOwned`（"你已经拥有该内容，无需重复领取"），幂等 |
+
+**我之前的判断错了**：我以为结算在跨域 iframe 里、WebView 点不到，所以只能做到"结算前"。
+实际上 0 元订单走了同源快捷路径（quickPurchase），payment 容器根本没注入。
+但代码里"一旦检测到 purchase 容器就 NEED_MANUAL"仍然保留——真需要支付方式时它还是会出现。
+
+### 真机踩到并修掉的崩溃
+
+```
+FATAL EXCEPTION: main
+java.net.SocketTimeoutException: timeout
+  at okhttp3...execute
+  at FreebieRemote$get$2.invokeSuspend(FreebieRemote.kt:107)
+  at Dispatchers.Main.immediate
+```
+
+**网络一超时，App 直接崩**：异常从 IO 协程抛回主协程，没人接住。
+之前一直没崩只是因为网络一直成功——这个洞一直都在。
+
+两层修复：
+
+1. `FreebieRemote.attempt()` 里每个端点调用包 `runCatching`，任何异常降级成一条 `Failed`；
+2. `FreebieRepository.refresh()` 外面再套 try/catch（`CancellationException` 除外），
+   保证同步炸了也只是顶部一条错误提示，而不是掉进程。
+
+配了 2 个回归单测：连一个必然失败的地址（`127.0.0.1:1`），断言返回 `Failed` 而不是抛异常。
+
 ### 仍未验证
 
 - **Steam 真实入库的成功判定**：需要真的发一次 `POST /freelicense/addfreelicense/{subID}`。

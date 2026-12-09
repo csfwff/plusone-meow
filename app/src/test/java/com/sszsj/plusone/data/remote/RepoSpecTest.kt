@@ -43,10 +43,11 @@ class RepoSpecTest {
     }
 
     @Test
-    fun `空输入回落到默认占位仓库`() {
+    fun `空输入回落到真实数据仓库`() {
         val spec = RepoSpec.parse("   ")
-        assertEquals("CHANGE_ME", spec.owner)
-        assertEquals("plusone-data", spec.repo)
+        assertEquals("csfwff", spec.owner)
+        assertEquals("plusone-meow-data", spec.repo)
+        assertFalse(spec.isPlaceholder)
     }
 
     @Test
@@ -58,8 +59,7 @@ class RepoSpecTest {
     @Test
     fun `占位仓库要被识别出来，避免无意义的网络请求`() {
         assertTrue(RepoSpec.parse("CHANGE_ME/plusone-data").isPlaceholder)
-        assertTrue(RepoSpec.parse("  ").isPlaceholder)
-        assertFalse(RepoSpec.parse("realuser/plusone-data").isPlaceholder)
+        assertFalse(RepoSpec.parse("csfwff/plusone-meow-data").isPlaceholder)
         // 自定义 base URL 即使字面上像占位，也不是占位仓库
         assertFalse(RepoSpec.parse("https://example.com/CHANGE_ME/").isPlaceholder)
     }

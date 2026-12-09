@@ -41,8 +41,10 @@ data class RepoSpec(
         get() = customBaseUrl == null && owner == PLACEHOLDER_OWNER
 
     companion object {
+        /** 只有用户手填成这个占位符时才当作"没配置"；默认值已经是真实仓库。 */
         const val PLACEHOLDER_OWNER = "CHANGE_ME"
-        const val DEFAULT = "CHANGE_ME/plusone-data"
+
+        const val DEFAULT = "csfwff/plusone-meow-data"
 
         /**
          * 支持四种写法：

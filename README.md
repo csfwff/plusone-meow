@@ -56,8 +56,8 @@ tools/
 ## 3. 首次使用
 
 1. 装 APK → 打开。第一次启动会灌入内置样例数据，**不会白屏**。
-2. 设置 → 数据源：填 `csfwff/plusone-meow-data`（可写成 `owner/repo@branch`，或直接贴任意 base URL）。
-   留空/占位时会一直用样例数据，不会白等网络。
+2. 设置 → 数据源：**默认已经是 `csfwff/plusone-meow-data`，装完不用改**。想换源就填
+   `owner/repo`（可写成 `owner/repo@branch`）或任意 base URL；留空会回落到默认。
    降级顺序固定 raw → Pages → jsDelivr（jsDelivr 缓存最久，只能做第三档）。
 3. 设置 → 自动化：先读风险说明并确认，开关才会解锁。**三个自动化开关默认全关。**
 4. 要登录 Steam：在条目上点「去领取」或「自动入库」，会在 App 内打开 WebView；登录（含 2FA）由你手动完成，

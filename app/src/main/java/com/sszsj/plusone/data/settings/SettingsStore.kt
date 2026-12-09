@@ -84,7 +84,7 @@ class SettingsStore(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_REPO = "CHANGE_ME/plusone-data"
+        const val DEFAULT_REPO = "csfwff/plusone-meow-data"
         private const val KEY_REPO = "repo_input"
         private const val KEY_RISK = "risk_accepted"
         private const val KEY_STEAM_AUTO = "steam_auto_claim"

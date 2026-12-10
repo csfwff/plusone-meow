@@ -59,6 +59,8 @@ fun GenericClaimScreen(
     var stepText by remember { mutableStateOf<String?>(null) }
     var resultText by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
     val settings by ServiceLocator.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
@@ -126,13 +128,15 @@ fun GenericClaimScreen(
                 }
             }
 
+            com.sszsj.plusone.ui.components.WebLoadingBar(progress)
+
             AndroidView(
                 // 用 weight 占满剩余空间：fillMaxSize 会把上面的说明卡片挤到可视区外
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 factory = { ctx ->
-                    session.create().also { created ->
+                    session.create(onProgress = { value -> progress = value }, onPageFinished = { loading = false }).also { created ->
                         webView = created
                         created.loadUrl(profile?.entryUrl ?: url)
                     }

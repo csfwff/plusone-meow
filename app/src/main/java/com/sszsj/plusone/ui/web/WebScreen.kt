@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sszsj.plusone.automation.web.WebViewSession
 import com.sszsj.plusone.automation.web.unquoteJsResult
+import com.sszsj.plusone.ui.components.WebLoadingBar
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -53,6 +54,8 @@ fun WebScreen(
     val session = remember(url) { WebViewSession(containerId = "default", context = context) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var currentUrl by remember { mutableStateOf(url) }
+    var progress by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -108,23 +111,34 @@ fun WebScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) { Snackbar(it) } },
     ) { padding ->
-        AndroidView(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            factory = { ctx ->
-                session.create(onPageFinished = { finished ->
-                    currentUrl = finished
-                    session.flushCookies()
-                }).also { created ->
-                    webView = created
-                    created.loadUrl(url)
-                }
-            },
-            update = { view ->
-                webView = view
-            },
-        )
+        ) {
+            WebLoadingBar(progress)
+            AndroidView(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                factory = { ctx ->
+                    session.create(
+                        onProgress = { value -> progress = value },
+                        onPageFinished = { finished ->
+                            currentUrl = finished
+                            loading = false
+                            session.flushCookies()
+                        },
+                    ).also { created ->
+                        webView = created
+                        created.loadUrl(url)
+                    }
+                },
+                update = { view ->
+                    webView = view
+                },
+            )
+        }
     }
 }
 

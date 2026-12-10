@@ -27,7 +27,10 @@ class WebViewSession(
 ) {
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun create(onPageFinished: (String) -> Unit = {}): WebView {
+    fun create(
+        onPageFinished: (String) -> Unit = {},
+        onProgress: (Int) -> Unit = {},
+    ): WebView {
         val webView = WebView(context)
         webView.settings.apply {
             javaScriptEnabled = true
@@ -72,7 +75,20 @@ class WebViewSession(
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 CookieManager.getInstance().flush()
-                url?.let(onPageFinished)
+                val target = url ?: return
+                // 新建 WebView 会先加载 about:blank 并触发一次 onPageFinished。
+                // 不过滤掉的话，"加载中"状态一上来就被关掉，进度条永远不显示（真机踩过）。
+                if (target.startsWith("about:", ignoreCase = true) || target.isBlank()) return
+                android.util.Log.d("PlusOneWeb", "finished: $target")
+                onPageFinished(target)
+            }
+        }
+        // 进度条：WebView 自身不暴露加载百分比，只能靠 onProgressChanged 上报
+        webView.webChromeClient = object : android.webkit.WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                super.onProgressChanged(view, newProgress)
+                android.util.Log.d("PlusOneWeb", "progress: $newProgress")
+                onProgress(newProgress)
             }
         }
         return webView

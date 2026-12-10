@@ -106,7 +106,9 @@ object Accounts {
             platformName = "indiegala",
             homeUrl = "https://www.indiegala.com/",
             loginUrl = "https://www.indiegala.com/login",
-            cookieNames = listOf("PHPSESSID", "indiegala_session"),
+            // 真机实测（2026-12-10）：登录后出现的是 XenForo 的 xf_user，
+            // 之前猜的 PHPSESSID 从来没出现过。
+            cookieNames = listOf("xf_user", "sessionid"),
         ),
     )
 

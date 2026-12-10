@@ -55,6 +55,8 @@ fun EpicClaimScreen(
     var stepText by remember { mutableStateOf<String?>(null) }
     var resultText by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
     val settings by ServiceLocator.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
@@ -126,10 +128,14 @@ fun EpicClaimScreen(
                 }
             }
 
+            com.sszsj.plusone.ui.components.WebLoadingBar(progress)
+
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 factory = { ctx ->
-                    session.create().also { created ->
+                    session.create(onProgress = { value -> progress = value }, onPageFinished = { loading = false }).also { created ->
                         webView = created
                         created.loadUrl(url)
                     }

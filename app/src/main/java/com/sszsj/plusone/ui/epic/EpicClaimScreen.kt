@@ -58,6 +58,7 @@ fun EpicClaimScreen(
     var resultText by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0) }
+    var pageFinished by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     val settings by ServiceLocator.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()

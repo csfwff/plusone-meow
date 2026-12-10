@@ -55,6 +55,7 @@ fun WebScreen(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var currentUrl by remember { mutableStateOf(url) }
     var progress by remember { mutableStateOf(0) }
+    var pageFinished by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()

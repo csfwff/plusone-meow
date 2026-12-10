@@ -60,6 +60,7 @@ fun GenericClaimScreen(
     var resultText by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0) }
+    var pageFinished by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     val settings by ServiceLocator.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -130,11 +131,14 @@ fun GenericClaimScreen(
 
             com.sszsj.plusone.ui.components.WebLoadingBar(progress, forceVisible = running)
 
-            AndroidView(
-                // 用 weight 占满剩余空间：fillMaxSize 会把上面的说明卡片挤到可视区外
+            androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
+            ) {
+            AndroidView(
+                // 用 weight 占满剩余空间：fillMaxSize 会把上面的说明卡片挤到可视区外
+                modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     session.create(onProgress = { value -> progress = value }, onPageFinished = { loading = false }).also { created ->
                         webView = created
@@ -143,6 +147,8 @@ fun GenericClaimScreen(
                 },
                 update = { webView = it },
             )
+            com.sszsj.plusone.ui.components.WebLoadingOverlay(visible = !pageFinished)
+            }
         }
     }
 }

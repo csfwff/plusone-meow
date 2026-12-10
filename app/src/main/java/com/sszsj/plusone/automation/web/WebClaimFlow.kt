@@ -29,7 +29,7 @@ class WebClaimFlow(
         driver.load(url)
         driver.settle(settleMillis)
 
-        if (exists(profile.captchaSelector)) {
+        if (captchaVisible()) {
             onStep("检测到人机验证，请手动完成")
             return ClaimOutcome.CaptchaNeeded
         }
@@ -44,7 +44,7 @@ class WebClaimFlow(
         val cta = waitForCta()
         if (cta == null) {
             if (showsText(profile.ownedTexts)) return ClaimOutcome.AlreadyOwned
-            if (exists(profile.captchaSelector)) return ClaimOutcome.CaptchaNeeded
+            if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
             return ClaimOutcome.NeedManual(
                 "找不到「${profile.ctaTexts.joinToString("/")}」按钮，页面可能改版或需要先登录",
             )
@@ -69,18 +69,19 @@ class WebClaimFlow(
         return observe(onStep)
     }
 
+    /**
+     * 点击主按钮之后的"第二跳"。
+     *
+     * 不要求页面上有 modal：itch 点 Download 后跳到的是**整页**的支持/结算页，
+     * 要点的 "No thanks, just take me to the downloads" 是个普通链接；
+     * Epic 那种才是弹窗。所以这里只按文案找、找到就点，最多 3 轮。
+     */
     private suspend fun handleDialogSteps(onStep: (String) -> Unit): ClaimOutcome? {
         repeat(3) {
             driver.settle(600)
-            if (!exists(profile.dialogSelector)) return null
             val confirm = findByText(profile.confirmTexts)
-            if (confirm.isBlank()) {
-                onStep("弹窗出现，但找不到确认按钮")
-                return ClaimOutcome.NeedManual(
-                    "弹窗里没有「${profile.confirmTexts.joinToString("/")}」这样的按钮，请手动完成",
-                )
-            }
-            onStep("弹窗出现，点击「$confirm」…")
+            if (confirm.isBlank()) return null
+            onStep("点击「$confirm」…")
             clickByText(listOf(confirm))
         }
         return null
@@ -89,7 +90,7 @@ class WebClaimFlow(
     private suspend fun observe(onStep: (String) -> Unit): ClaimOutcome {
         var waited = 0L
         while (waited < stepTimeoutMillis) {
-            if (exists(profile.captchaSelector)) {
+            if (captchaVisible()) {
                 onStep("检测到人机验证，请手动完成")
                 return ClaimOutcome.CaptchaNeeded
             }
@@ -121,6 +122,10 @@ class WebClaimFlow(
         return null
     }
 
+    private suspend fun captchaVisible(): Boolean =
+        unquoteJsResult(driver.eval(VisibilityProbe.visibleScript(profile.captchaSelector)))
+            .equals("true", ignoreCase = true)
+
     private suspend fun exists(selector: String): Boolean {
         val script = """
             (function(){try{return document.querySelector(${quote(selector)})!==null;}catch(e){return false;}})()
@@ -149,7 +154,7 @@ class WebClaimFlow(
                   var t=raw.replace(/\s+/g,'').trim();
                   if(!t) continue;
                   for(var j=0;j<words.length;j++){
-                    if(t===words[j].replace(/\s+/g,'')) return words[j];
+                    if(t.toLowerCase()===words[j].replace(/\s+/g,'').toLowerCase()) return words[j];
                   }
                 }
                 return '';
@@ -172,7 +177,7 @@ class WebClaimFlow(
                   var t=raw.replace(/\s+/g,'').trim();
                   if(!t) continue;
                   for(var j=0;j<words.length;j++){
-                    if(t===words[j].replace(/\s+/g,'')){
+                    if(t.toLowerCase()===words[j].replace(/\s+/g,'').toLowerCase()){
                       var r=el.getBoundingClientRect();
                       var opts={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
                       ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(tp){

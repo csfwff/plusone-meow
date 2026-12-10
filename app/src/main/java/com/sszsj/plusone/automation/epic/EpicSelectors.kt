@@ -40,12 +40,23 @@ data class EpicSelectors(
      * 这里用通用特征（role/aria）而不是某个具体 testid——弹窗结构比主按钮更容易变。
      */
     val dialog: String = "[role=\"dialog\"], [aria-modal=\"true\"], [data-testid=\"purchase-modal\"]",
+
+    /**
+     * 首次领取时必须勾选的 EULA 勾选框。
+     *
+     * 来自 vogler/free-games-claimer 的实测：不勾这个，后面的「添加到库 / 下单」永远是 disabled，
+     * 表现就是"点了没反应"。两个参考实现都点了这个 id。
+     */
+    val eulaCheckbox: String = "input#agree",
 )
 
 @Serializable
 data class EpicTexts(
     @SerialName("inLibrary") val inLibrary: List<String> = listOf("已在库中", "在游戏库中查看"),
-    @SerialName("success") val success: List<String> = listOf("感谢", "收据", "订单确认"),
+    @SerialName("success") val success: List<String> = listOf(
+        "感谢", "感谢你的订单", "感谢您的订单", "收据", "订单确认",
+        "Thanks for your order", "Thank you", "Receipt",
+    ),
     /**
      * CTA 的文案兜底。
      *
@@ -65,6 +76,30 @@ data class EpicTexts(
     @SerialName("confirm") val confirm: List<String> = listOf(
         "添加到库", "添加至库", "确认", "确认订单", "下单", "继续",
         "Add to Library", "Confirm", "Place Order", "Continue",
+    ),
+
+    /**
+     * 点完「获取」之后可能依次出现的中间按钮。
+     *
+     * 顺序依据 vogler/free-games-claimer 的真实序列：
+     * Continue（年龄门/设备不支持）→ Yes, buy now（含已拥有内容）→ Accept（EULA）→ Add to library（浮层）
+     */
+    @SerialName("afterGet") val afterGet: List<String> = listOf(
+        "添加到库", "添加至库", "Add to library",
+        "继续", "Continue",
+        "是，立即购买", "仍要购买", "Yes, buy now",
+        "接受", "同意", "Accept", "I Accept",
+        "确认", "下单", "Place Order", "确认订单",
+    ),
+
+    /** EULA 正文特征：出现这些词才去找勾选框。 */
+    @SerialName("eulaHints") val eulaHints: List<String> = listOf(
+        "end user license agreement", "最终用户许可协议", "终端用户许可协议", "用户许可协议",
+    ),
+
+    /** EULA 弹窗里的"接受"按钮文案。 */
+    @SerialName("acceptTexts") val acceptTexts: List<String> = listOf(
+        "接受", "同意", "Accept", "I Accept", "确认", "Agree",
     ),
 )
 

@@ -21,6 +21,9 @@ class EpicClaimFlow(
     private val config: EpicSelectorsFile,
 ) {
 
+    private val postClickTimeoutMs = 15_000L
+    private val maxPostClicks = 4
+
     enum class State {
         LOADING,
         CHECK_LOGIN,
@@ -57,7 +60,7 @@ class EpicClaimFlow(
         driver.settle(config.timeouts.settleMillis)
 
         // 1) 验证码：只看真的渲染出来的 widget
-        if (exists(config.selectors.captcha)) {
+        if (captchaVisible()) {
             onStep(Step(State.NEED_CAPTCHA, "检测到人机验证，请手动完成"))
             return ClaimOutcome.CaptchaNeeded
         }
@@ -73,7 +76,7 @@ class EpicClaimFlow(
         onStep(Step(State.CHECK_PRODUCT, "等待领取按钮就绪…"))
         val hit = waitForCta()
         if (hit == null) {
-            if (exists(config.selectors.captcha)) {
+            if (captchaVisible()) {
                 onStep(Step(State.NEED_CAPTCHA, "检测到人机验证，请手动完成"))
                 return ClaimOutcome.CaptchaNeeded
             }
@@ -109,49 +112,209 @@ class EpicClaimFlow(
         clickCta(hit)
         driver.settle(config.timeouts.settleMillis)
 
-        // 5) 限时 0 元会先弹窗（用户实测），按文案再点一次，最多 3 轮
-        handleDialogSteps(onStep)?.let { return it }
+        // 5) 中间步骤：EULA 勾选 / 年龄门 / 重复购买确认 / 结算浮层的「添加到库」
+        //    序列依据 vogler/free-games-claimer 与 Free-Games-Claimer-Remaster 的实测
+        handlePostClickSteps(onStep)?.let { return it }
 
         return observeAfterClick()
     }
 
     /**
-     * 处理「限时 0 元」那条路的中间弹窗。
+     * 点完「获取」之后的中间步骤。
      *
-     * 弹窗结构未知，所以不猜 DOM，只按文案找可点击元素；认不出就把控制权交回用户，
-     * 绝不盲点一个可能是"支付方式"的按钮。
+     * 参考实现的顺序（vogler）：Continue（年龄门）→ Yes, buy now（含已拥有内容）
+     * → `input#agree` 勾选 + Accept（EULA，**首次领取必现**）→ 结算浮层里的 Add to library。
+     *
+     * 首次领取时如果没勾 EULA，后面所有按钮都是 disabled，表现就是"点了没反应"——
+     * 这正是我们之前那次失败最可能的原因。
      */
-    private suspend fun handleDialogSteps(onStep: (Step) -> Unit): ClaimOutcome? {
-        repeat(3) {
-            driver.settle(600)
-            if (!exists(config.selectors.dialog)) return null
-            val text = findByText(config.texts.confirm)
-            if (text.isBlank()) {
-                onStep(Step(State.NEED_MANUAL, "弹窗出现，但找不到确认按钮"))
+    private suspend fun handlePostClickSteps(onStep: (Step) -> Unit): ClaimOutcome? {
+        var waited = 0L
+        var clicks = 0
+        while (waited < postClickTimeoutMs) {
+            if (captchaVisible()) {
+                onStep(Step(State.NEED_CAPTCHA, "检测到人机验证，请手动完成"))
+                return ClaimOutcome.CaptchaNeeded
+            }
+
+            // EULA：出现协议正文或勾选框时，先勾上再点接受
+            if (eulaPresent()) {
+                onStep(Step(State.AUTO_CLAIM, "勾选最终用户许可协议…"))
+                checkEula()
+                driver.settle(400)
+                val accept = findInFramesByText(config.texts.acceptTexts)
+                if (accept.isNotBlank()) {
+                    onStep(Step(State.AUTO_CLAIM, "点击「$accept」…"))
+                    clickInFramesByText(listOf(accept))
+                    driver.settle(config.timeouts.settleMillis)
+                }
+                waited = 0
+                continue
+            }
+
+            // 结算页是**同源** iframe（src="/checkout?purchaseToken=…"），可以直接进去点。
+            // 只有外部支付域名（payment-*.epicgames.com）才是真的点不到。
+            if (crossOriginCheckoutVisible()) {
+                onStep(Step(State.NEED_MANUAL, "已到跨域结算页，最后一步需要你确认"))
                 return ClaimOutcome.NeedManual(
-                    "订单弹窗出现了，但里面没有「${config.texts.confirm.joinToString("/")}」这样的按钮，" +
-                        "请手动完成这一步",
+                    "已进入 Epic 的跨域结算页，App 点不到里面的确认按钮，请手动完成最后一步。",
                 )
             }
-            onStep(Step(State.AUTO_CLAIM, "弹窗出现，点击「$text」…"))
-            clickByText(listOf(text))
+
+            val next = findInFramesByText(config.texts.afterGet)
+            if (next.isNotBlank() && clicks < maxPostClicks) {
+                onStep(Step(State.AUTO_CLAIM, "点击「$next」…"))
+                clickInFramesByText(listOf(next))
+                clicks++
+                waited = 0
+                driver.settle(config.timeouts.settleMillis)
+                continue
+            }
+
+            // 成功标志已经出现就不用继续点了，交给 observe 收尾
+            if (showsText(config.texts.success) || showsText(config.texts.inLibrary)) return null
+
+            driver.settle(500)
+            waited += 500
         }
         return null
     }
 
+    /** 页面上是否出现了 EULA（协议正文或那只勾选框）。 */
+    /**
+     * 在**同源 iframe** 里按文案找按钮。
+     *
+     * Epic 的结账页是 `<iframe src="/checkout?purchaseToken=…">` —— 同源，`contentDocument` 可读，
+     * 所以在里面点击是可行的。跨域 iframe 会抛异常，被 try/catch 跳过（那才是真点不到）。
+     */
+    private suspend fun findInFramesByText(words: List<String>): String {
+        if (words.isEmpty()) return ""
+        val script = """
+            (function(words){
+              try{
+                var docs=[document];
+                var frames=document.querySelectorAll('iframe');
+                for(var f=0;f<frames.length;f++){
+                  try{ var d=frames[f].contentDocument; if(d) docs.push(d); }catch(e){}
+                }
+                for(var k=0;k<docs.length;k++){
+                  var nodes=[].slice.call(docs[k].querySelectorAll('button,[role="button"],a,input[type="submit"]'));
+                  for(var i=0;i<nodes.length;i++){
+                    var el=nodes[i];
+                    if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
+                    var t=(el.innerText||el.textContent||el.value||'').replace(/\s+/g,'').trim().toLowerCase();
+                    if(!t) continue;
+                    for(var j=0;j<words.length;j++){
+                      if(t===words[j].replace(/\s+/g,'').toLowerCase()) return words[j];
+                    }
+                  }
+                }
+                return '';
+              }catch(e){ return ''; }
+            })(${wordsJson(words)})
+        """.trimIndent()
+        return unquoteJsResult(driver.eval(script))
+    }
+
+    /** 同上，但在同源 iframe 里真的点下去。 */
+    private suspend fun clickInFramesByText(words: List<String>) {
+        if (words.isEmpty()) return
+        val script = """
+            (function(words){
+              try{
+                var docs=[document];
+                var frames=document.querySelectorAll('iframe');
+                for(var f=0;f<frames.length;f++){
+                  try{ var d=frames[f].contentDocument; if(d) docs.push(d); }catch(e){}
+                }
+                for(var k=0;k<docs.length;k++){
+                  var nodes=[].slice.call(docs[k].querySelectorAll('button,[role="button"],a,input[type="submit"]'));
+                  for(var i=0;i<nodes.length;i++){
+                    var el=nodes[i];
+                    if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
+                    var t=(el.innerText||el.textContent||el.value||'').replace(/\s+/g,'').trim().toLowerCase();
+                    if(!t) continue;
+                    for(var j=0;j<words.length;j++){
+                      if(t===words[j].replace(/\s+/g,'').toLowerCase()){
+                        var r=el.getBoundingClientRect();
+                        var opts={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+                        ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(tp){
+                          var ev = tp.indexOf('pointer')===0 && typeof PointerEvent!=='undefined'
+                            ? new PointerEvent(tp,opts) : new MouseEvent(tp,opts);
+                          el.dispatchEvent(ev);
+                        });
+                        return 'clicked';
+                      }
+                    }
+                  }
+                }
+                return 'missing';
+              }catch(e){ return 'error'; }
+            })(${wordsJson(words)})
+        """.trimIndent()
+        driver.eval(script)
+    }
+
+    /** 页面上是否存在**跨域**的结算 iframe（外部支付域名）。同源的 /checkout 不算。 */
+    private suspend fun crossOriginCheckoutVisible(): Boolean {
+        val script = """
+            (function(){
+              try{
+                var frames=document.querySelectorAll('iframe');
+                for(var i=0;i<frames.length;i++){
+                  var f=frames[i];
+                  var src=f.getAttribute('src')||'';
+                  if(!/payment|purchase|checkout/i.test(src)) continue;
+                  // 外部支付域名才算跨域
+                  if(!/^https?:\/\//i.test(src)) continue;
+                  if(/^https?:\/\/([a-z0-9-]+\.)*epicgames\.com/i.test(src)) continue;
+                  var r=f.getBoundingClientRect();
+                  if(r.width>50 && r.height>50) return true;
+                }
+                return false;
+              }catch(e){ return false; }
+            })()
+        """.trimIndent()
+        return evalBool(script)
+    }
+
+    private suspend fun eulaPresent(): Boolean {
+        if (visible(config.selectors.eulaCheckbox)) return true
+        return showsText(config.texts.eulaHints)
+    }
+
+    /** 勾上 EULA。勾完返回是否已勾选。 */
+    private suspend fun checkEula(): Boolean {
+        val script = """
+            (function(sel){
+              try{
+                var cb=document.querySelector(sel);
+                if(!cb) return false;
+                if(!cb.checked){
+                  cb.click();
+                  if(!cb.checked){ cb.checked=true; cb.dispatchEvent(new Event('change',{bubbles:true})); }
+                }
+                return !!cb.checked;
+              }catch(e){ return false; }
+            })(${quote(config.selectors.eulaCheckbox)})
+        """.trimIndent()
+        return evalBool(script)
+    }
+
+
     private suspend fun observeAfterClick(): ClaimOutcome {
         val deadline = System.currentTimeMillis() + config.timeouts.stepMillis
         while (System.currentTimeMillis() < deadline) {
-            if (exists(config.selectors.captcha)) return ClaimOutcome.CaptchaNeeded
+            if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
             if (showsText(config.texts.success) || looksOwned()) return ClaimOutcome.Claimed
-            if (exists(config.selectors.purchaseContainer)) {
+            if (visible(config.selectors.purchaseContainer)) {
                 // 跨域结算：必须停下，任何"继续点"都是盲点
                 return ClaimOutcome.NeedManual("已进入跨域结算页，WebView 无法操作，请在页面上手动完成")
             }
-            if (exists(config.selectors.checkoutButton) && !isDisabled(config.selectors.checkoutButton)) {
+            if (visible(config.selectors.checkoutButton) && !isDisabled(config.selectors.checkoutButton)) {
                 click(config.selectors.checkoutButton)
                 driver.settle(config.timeouts.settleMillis)
-                if (exists(config.selectors.confirmButton)) {
+                if (visible(config.selectors.confirmButton)) {
                     click(config.selectors.confirmButton)
                     driver.settle(config.timeouts.settleMillis)
                     if (showsText(config.texts.success) || looksOwned()) return ClaimOutcome.Claimed
@@ -164,6 +327,13 @@ class EpicClaimFlow(
     }
 
     // —— JS 判据 ——
+
+    /** 验证码必须"真的可见"才算——Epic 全局加载 hCaptcha 脚本，光看存在会误判。 */
+    private suspend fun captchaVisible(): Boolean = visible(config.selectors.captcha)
+
+    /** 元素必须真的显示在屏幕上才算数（隐藏容器遍地都是）。 */
+    private suspend fun visible(selector: String): Boolean =
+        evalBool(com.sszsj.plusone.automation.web.VisibilityProbe.visibleScript(selector))
 
     private suspend fun exists(selector: String): Boolean {
         val script = """

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -89,6 +91,14 @@ fun EpicClaimScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        val wv = webView ?: return@IconButton
+                        com.sszsj.plusone.ui.web.capturePage(wv, context) { msg ->
+                            stepText = msg
+                        }
+                    }) {
+                        Icon(Icons.Default.Download, contentDescription = "抓取当前页面")
+                    }
                     IconButton(onClick = { startFlow() }, enabled = !running) {
                         Icon(Icons.Default.SmartToy, contentDescription = "自动领取")
                     }

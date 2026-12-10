@@ -47,7 +47,11 @@ class WebViewSession(
             builtInZoomControls = true
             displayZoomControls = false
             mediaPlaybackRequiresUserGesture = true
-            setSupportMultipleWindows(true)
+            // 关掉多窗口：Epic 点「获取」后是用 window.open 打开结算浮层/结算页的。
+            // 我们之前开了多窗口却没实现 onCreateWindow，于是弹层只剩半透明遮罩、内容被丢弃
+            // —— 表现就是"点了获取，出来一个半透明弹层，点不动"（真机实测 2026-12-10）。
+            // 关掉之后 window.open 会在当前 WebView 里打开，浮层能渲染出来。
+            setSupportMultipleWindows(false)
         }
 
         CookieManager.getInstance().apply {

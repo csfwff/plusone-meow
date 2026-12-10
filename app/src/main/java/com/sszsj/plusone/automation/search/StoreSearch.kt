@@ -116,6 +116,7 @@ class StoreSearch(
                     productSlug
                     urlSlug
                     offerMappings{pageSlug}
+                    keyImages{type,url}
                     price{totalPrice{discountPrice,originalPrice,fmtPrice{discountPrice}}}
                   }
                 }
@@ -166,6 +167,7 @@ class StoreSearch(
                         title = title,
                         url = "https://store.epicgames.com/zh-CN/p/$slug",
                         priceText = if (discount == 0) "免费" else null,
+                        imageUrl = epicImage(item["keyImages"] as? JsonArray),
                     )
                 }
                 SearchOutcome.Found(results)
@@ -188,6 +190,21 @@ class StoreSearch(
             raw.isBlank() -> "$platform 网络异常"
             else -> "$platform 请求失败：${raw.take(80)}"
         }
+    }
+
+    /** Epic 搜索结果的图在 keyImages 里，优先横图。 */
+    private fun epicImage(images: JsonArray?): String? {
+        if (images == null) return null
+        val preferred = listOf("OfferImageWide", "DieselStoreFrontWide", "Thumbnail", "OfferImageTall")
+        for (wanted in preferred) {
+            for (element in images) {
+                val obj = element as? JsonObject ?: continue
+                if (obj["type"]?.jsonPrimitive?.contentOrNull == wanted) {
+                    obj["url"]?.jsonPrimitive?.contentOrNull?.let { return it }
+                }
+            }
+        }
+        return images.firstOrNull()?.jsonObject?.get("url")?.jsonPrimitive?.contentOrNull
     }
 
     private fun kotlinx.serialization.json.JsonObjectBuilder.add(key: String, value: String) {

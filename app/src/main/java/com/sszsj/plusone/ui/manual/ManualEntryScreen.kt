@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,12 +43,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.sszsj.plusone.automation.search.SearchOutcome
 import com.sszsj.plusone.automation.search.SearchResult
 import com.sszsj.plusone.di.ServiceLocator
 import com.sszsj.plusone.domain.Platform
+import com.sszsj.plusone.ui.components.RemoteImage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
@@ -245,6 +249,16 @@ fun ManualEntryScreen(
                 items(results, key = { "${it.platform.raw}-${it.url}" }) { result ->
                     val ownedBadge = result.appId?.toLongOrNull()?.let { owned?.contains(it) }
                     ListItem(
+                        leadingContent = {
+                            if (!result.imageUrl.isNullOrBlank()) {
+                                RemoteImage(
+                                    url = result.imageUrl,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                            }
+                        },
                         headlineContent = { Text(result.title) },
                         supportingContent = {
                             Text(

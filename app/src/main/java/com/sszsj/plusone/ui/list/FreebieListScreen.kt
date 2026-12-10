@@ -372,59 +372,62 @@ fun FreebieCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                // 没有图就不占位：一排灰方块比没有更难看
-                if (!item.imageUrl.isNullOrBlank()) {
-                    RemoteImage(
-                        url = item.imageUrl,
-                        modifier = Modifier
-                            .size(96.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (item.claimStatus == ClaimStatus.CLAIMED) {
-                            Text(
-                                text = claimStatusLabel(ClaimStatus.CLAIMED),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(6.dp))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PlatformBadge(item.platform)
-                        FreeTypeBadge(item.freeType)
-                        if (item.isF2pConversion) {
-                            Pill2("F2P 转付费")
-                        }
-                    }
-
-                    Spacer(Modifier.height(6.dp))
-                    FreebieMetaLine(item)
-                }
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            // 没有图就不占位：一排灰方块比没有更难看
+            if (!item.imageUrl.isNullOrBlank()) {
+                RemoteImage(
+                    url = item.imageUrl,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                )
+                Spacer(Modifier.width(12.dp))
             }
 
-            if (item.isWorthClaiming || item.canAutoClaim) {
-                Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.claimStatus == ClaimStatus.CLAIMED) {
+                        Text(
+                            text = claimStatusLabel(ClaimStatus.CLAIMED),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlatformBadge(item.platform)
+                    FreeTypeBadge(item.freeType)
+                    if (item.isF2pConversion) {
+                        Pill2("F2P 转付费")
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+                FreebieMetaLine(item)
+            }
+
+            // 操作按钮固定在卡片右侧，不再单独占一行
+            if (item.isWorthClaiming || item.canAutoClaim) {
+                Spacer(Modifier.width(8.dp))
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     // 没确认风险 / 没打开开关时不出现自动按钮：点一下再被拒是坏体验
                     if (item.canAutoClaim && autoClaimUnlocked) {
@@ -432,13 +435,13 @@ fun FreebieCard(
                             onClick = onAutoClaim,
                             enabled = !claiming,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                horizontal = 14.dp,
-                                vertical = 6.dp,
+                                horizontal = 10.dp,
+                                vertical = 4.dp,
                             ),
                         ) {
                             if (claiming) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
+                                    modifier = Modifier.size(13.dp),
                                     strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.onPrimary,
                                 )
@@ -446,33 +449,34 @@ fun FreebieCard(
                                 Icon(
                                     Icons.Default.SmartToy,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(14.dp),
                                 )
                             }
-                            Spacer(Modifier.size(6.dp))
-                            Text(item.autoClaimLabel, style = MaterialTheme.typography.labelSmall)
+                            Spacer(Modifier.width(4.dp))
+                            Text("入库", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     OutlinedButton(
                         onClick = onOpenUrl,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 14.dp,
-                            vertical = 6.dp,
+                            horizontal = 10.dp,
+                            vertical = 4.dp,
                         ),
                     ) {
                         Icon(
                             Icons.Default.OpenInNew,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(14.dp),
                         )
-                        Spacer(Modifier.size(6.dp))
-                        Text("去领取", style = MaterialTheme.typography.labelSmall)
+                        Spacer(Modifier.width(4.dp))
+                        Text("领取", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
     }
 }
+
 
 @Composable
 private fun Pill2(text: String) {

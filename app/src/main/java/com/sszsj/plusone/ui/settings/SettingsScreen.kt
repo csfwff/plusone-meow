@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenAccounts: () -> Unit,
     vm: com.sszsj.plusone.ui.list.FreebieListViewModel,
 ) {
     val settings by vm.settingsState.collectAsStateWithLifecycle()
@@ -167,61 +168,9 @@ fun SettingsScreen(
 
             HorizontalDivider()
 
-            SectionTitle("登录状态")
-            var steamLoggedIn by remember { mutableStateOf<Boolean?>(null) }
-            var probing by remember { mutableStateOf(false) }
-            val probeScope = rememberCoroutineScope()
-
-            fun probeSteam() {
-                if (probing) return
-                probing = true
-                probeScope.launch {
-                    // 读 Cookie 判断，秒级完成；顺便拉一次 userdata 让服务端有机会续期
-                    steamLoggedIn = runCatching {
-                        ServiceLocator.steamEndpoint.isLoggedIn().also { logged ->
-                            if (logged) ServiceLocator.ownedProbe.owned()
-                        }
-                    }.getOrDefault(false)
-                    probing = false
-                }
-            }
-
-            androidx.compose.runtime.LaunchedEffect(Unit) { probeSteam() }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    when (steamLoggedIn) {
-                        null -> "Steam：检测中…"
-                        true -> "Steam：已登录"
-                        false -> "Steam：未登录（去领取时会打开登录页）"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                OutlinedButton(onClick = { probeSteam() }, enabled = !probing) { Text("刷新") }
-            }
-            Text(
-                "Epic / GOG / itch.io / IndieGala：打开领取页时自动判断",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            HorizontalDivider()
-
-            SectionTitle("登录数据")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    WebViewSessionCleaner.clear(Platform.STEAM)
-                    ServiceLocator.ownedProbe.invalidate()
-                    showDialog = "已清除 Steam 登录数据"
-                }) { Text("清除 Steam") }
-                OutlinedButton(onClick = {
-                    WebViewSessionCleaner.clear(Platform.EPIC)
-                    showDialog = "已清除 Epic 登录数据"
-                }) { Text("清除 Epic") }
+            SectionTitle("账号")
+            OutlinedButton(onClick = onOpenAccounts, modifier = Modifier.fillMaxWidth()) {
+                Text("账号与登录（看登录态 / 登录 / 清除）")
             }
 
             HorizontalDivider()

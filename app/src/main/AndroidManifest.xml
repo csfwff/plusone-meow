@@ -56,6 +56,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="plusone" android:host="claim" />
             </intent-filter>
+
+            <!-- 深链：plusone://accounts 直达账号与登录 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="plusone" android:host="accounts" />
+            </intent-filter>
         </activity>
     </application>
 

@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.sszsj.plusone.di.ServiceLocator
+import com.sszsj.plusone.ui.accounts.AccountsScreen
 import com.sszsj.plusone.ui.detail.DetailScreen
 import com.sszsj.plusone.ui.diagnostics.DiagnosticsScreen
 import com.sszsj.plusone.ui.epic.EpicClaimScreen
@@ -32,6 +33,10 @@ object Routes {
      */
     const val DIAGNOSTICS = "diagnostics?app={app}"
     const val DIAGNOSTICS_DEEPLINK = "plusone://diag?app={app}"
+
+    /** 统一的账号与登录管理。 */
+    const val ACCOUNTS = "accounts"
+    const val ACCOUNTS_DEEPLINK = "plusone://accounts"
 
     const val WEB = "web?url={url}&title={title}&capture={capture}"
     const val EPIC_CLAIM = "epic?slug={slug}&url={url}"
@@ -114,7 +119,20 @@ fun AppNav() {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                onOpenAccounts = { navController.navigate(Routes.ACCOUNTS) },
                 vm = vm,
+            )
+        }
+
+        composable(
+            route = Routes.ACCOUNTS,
+            deepLinks = listOf(navDeepLink { uriPattern = Routes.ACCOUNTS_DEEPLINK }),
+        ) {
+            AccountsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenLogin = { url, title ->
+                    navController.navigate(Routes.web(url, title, capture = false))
+                },
             )
         }
 

@@ -116,7 +116,7 @@ class EpicClaimFlow(
         //    序列依据 vogler/free-games-claimer 与 Free-Games-Claimer-Remaster 的实测
         handlePostClickSteps(onStep)?.let { return it }
 
-        return observeAfterClick()
+        return observeAfterClick(onStep, config.productUrl(productSlug))
     }
 
     /**
@@ -302,12 +302,12 @@ class EpicClaimFlow(
     }
 
 
-    private suspend fun observeAfterClick(): ClaimOutcome {
+    private suspend fun observeAfterClick(onStep: (Step) -> Unit, url: String): ClaimOutcome {
         val deadline = System.currentTimeMillis() + config.timeouts.stepMillis
         while (System.currentTimeMillis() < deadline) {
             if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
             if (showsText(config.texts.success) || looksOwned()) return ClaimOutcome.Claimed
-            if (visible(config.selectors.purchaseContainer)) {
+            if (crossOriginCheckoutVisible()) {
                 // 跨域结算：必须停下，任何"继续点"都是盲点
                 return ClaimOutcome.NeedManual("已进入跨域结算页，WebView 无法操作，请在页面上手动完成")
             }
@@ -321,6 +321,19 @@ class EpicClaimFlow(
                 }
                 return ClaimOutcome.NeedManual("结算流程未按预期完成，请手动确认订单")
             }
+            driver.settle(500)
+        }
+
+        // 观察窗口过了还没认出来：很可能是"其实已经领到了，只是页面没刷新到可判定的状态"。
+        // 真机踩过：两次 0 元领取实际成功（邮箱两封收据），我们却报"没有可判定的结果"。
+        // 所以最后再重新加载一次页面，以服务端状态为准——这也是参考项目的做法（claim 只以商店页/库为准）。
+        onStep(Step(State.AUTO_CLAIM, "没看到结果，重新加载页面确认…"))
+        driver.load(url)
+        driver.settle(config.timeouts.settleMillis)
+        val verifyDeadline = System.currentTimeMillis() + config.timeouts.stepMillis
+        while (System.currentTimeMillis() < verifyDeadline) {
+            if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
+            if (showsText(config.texts.success) || looksOwned()) return ClaimOutcome.Claimed
             driver.settle(500)
         }
         return ClaimOutcome.NeedManual("点击后没有出现可判定的结果，请手动确认是否已领取")

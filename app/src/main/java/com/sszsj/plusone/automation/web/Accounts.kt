@@ -39,9 +39,24 @@ data class AccountTarget(
     val accuracy: AccountAccuracy = AccountAccuracy.HEURISTIC,
     /** 出现任意一个即认为"可能已登录"（启发式，故 accuracy 不会因此变成 PRECISE）。 */
     val cookieNames: List<String> = emptyList(),
+    /**
+     * 额外要探测 Cookie 的地址。
+     *
+     * 登录入口和"Cookie 落在哪"经常不是一个域：GOG 的会话 Cookie 挂在
+     * `login.gog.com`（host-only），而可用的登录页是 `www.gog.com/en/login`。
+     * 只探测登录入口会漏，所以这里显式列出。
+     */
+    val probeUrls: List<String> = emptyList(),
 )
 
 object Accounts {
+
+    /** 与登录态无关的 Cookie 前缀（埋点 / CSRF / 字体 / 风控）。 */
+    private val ANON_PREFIXES = listOf(
+        "_ga", "_gid", "_gcl", "_rdt", "_tt", "ttcsid", "ph_phc", "posthog",
+        "csrf", "_csrf", "cf_clearance", "__cf", "_hj", "amp_", "_fbp",
+        "gcl_", "optanon", "cookie", "consent",
+    )
 
     val targets: List<AccountTarget> = listOf(
         AccountTarget(
@@ -66,8 +81,16 @@ object Accounts {
             label = "GOG",
             platformName = "gog",
             homeUrl = "https://www.gog.com/",
-            loginUrl = "https://login.gog.com/login",
-            cookieNames = listOf("gog-al", "gog-al-2", "gog_session"),
+            // GOG 没有独立的、能正常渲染的登录页：
+            // - login.gog.com/login 在我们的 WebView 里只画出 Cookiebot 同意弹窗的一个小框，
+            //   登录表单被盖住；
+            // - www.gog.com/en/login 是 404。
+            // 它的真实登录入口是首页右上角的「登录」，点开后是站内弹窗。
+            loginUrl = "https://www.gog.com/",
+            // 真机实测：登录后出现的是 galaxy-login-* 系列，不是常见的 gog-al
+            cookieNames = listOf("galaxy-login-s", "galaxy-login-al", "galaxy-login-tsa"),
+            // 会话 Cookie 挂在 login.gog.com 上，必须一起探测
+            probeUrls = listOf("https://login.gog.com/", "https://www.gog.com/"),
         ),
         AccountTarget(
             id = "itch",
@@ -104,12 +127,14 @@ object Accounts {
             )
         }
 
-        // 同时看首页和登录页两个域：有些平台把会话 Cookie 只写在 login 子域（host-only），
-        // 只查首页会漏（GOG 就是这种嫌疑）。
+        // 同时看首页、登录页和显式指定的探测地址：
+        // 有些平台把会话 Cookie 只写在子域（host-only），只查首页会漏。
         val cookie = runCatching {
             val manager = CookieManager.getInstance()
-            listOf(manager.getCookie(target.homeUrl), manager.getCookie(target.loginUrl))
-                .filterNotNull()
+            listOf(target.homeUrl, target.loginUrl)
+                .plus(target.probeUrls)
+                .distinct()
+                .mapNotNull { url -> manager.getCookie(url) }
                 .filter { it.isNotBlank() }
                 .joinToString("; ")
         }.getOrNull().orEmpty()
@@ -131,20 +156,34 @@ object Accounts {
         val hit = target.cookieNames.firstOrNull { name ->
             !parseCookieValue(cookie, name).isNullOrBlank()
         }
+
+        // 只有匿名 Cookie（csrf、埋点、字体许可…）时，其实是"没登录"，不该报"未知"
+        val onlyAnonymous = names.isNotEmpty() && names.all { name -> isAnonymousCookie(name) }
+
         return AccountInfo(
             id = target.id,
             label = target.label,
             homeUrl = target.homeUrl,
             loginUrl = target.loginUrl,
             accuracy = target.accuracy,
-            state = if (hit != null) AccountState.LOGGED_IN else AccountState.UNKNOWN,
-            evidence = if (hit != null) {
-                "发现 $hit（启发式判断）"
-            } else {
-                "有 Cookie 但没有已知的会话名，需点开页面确认"
+            state = when {
+                hit != null -> AccountState.LOGGED_IN
+                onlyAnonymous -> AccountState.LOGGED_OUT
+                else -> AccountState.UNKNOWN
+            },
+            evidence = when {
+                hit != null -> "发现 $hit（启发式判断）"
+                onlyAnonymous -> "只有匿名 Cookie（${names.take(3).joinToString(", ")}），说明还没登录"
+                else -> "有 Cookie 但没有已知的会话名，需点开页面确认"
             },
             cookieNames = names,
         )
+    }
+
+    /** 这些 Cookie 与登录无关：埋点、CSRF、字体许可、Cloudflare 等。 */
+    private fun isAnonymousCookie(name: String): Boolean {
+        val lower = name.lowercase()
+        return ANON_PREFIXES.any { lower.startsWith(it) }
     }
 
     /** 只取 Cookie 名，不取值——用于校准探测规则，不泄露任何凭证。 */

@@ -8,6 +8,8 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -49,6 +51,22 @@ class WebViewSession(
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(webView, true)
         }
+
+        // 关掉 Android 的"算法化深色"。
+        // 已踩坑：GOG 登录页 DOM 完整（输入框、按钮、邮箱都在），但屏幕上只有一个小框、
+        // 文字全看不见 —— 典型就是自动深色把前景色反转成白字白底。
+        runCatching {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
+            }
+        }
+        // 混合内容放宽到"兼容模式"：部分站点资源走 http，严格模式会让 CSS 只加载一半，
+        // 表现同样是有 DOM 没样式。
+        runCatching {
+            webView.settings.mixedContentMode =
+                android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        }
+        webView.setBackgroundColor(android.graphics.Color.WHITE)
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {

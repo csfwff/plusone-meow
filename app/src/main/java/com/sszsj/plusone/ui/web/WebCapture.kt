@@ -34,18 +34,46 @@ fun capturePage(webView: WebView, context: Context, onDone: (String) -> Unit) {
             if (page.isNotBlank()) {
                 runCatching { File(dir, "page_$stamp.html").writeText(page) }
             }
+            val envScript = """
+                (function(){
+                  var out={};
+                  try{
+                    out.ua=navigator.userAgent;
+                    out.cores=navigator.hardwareConcurrency||0;
+                    var c=document.createElement('canvas');
+                    var gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+                    out.webgl=!!gl;
+                    if(gl){ var ext=gl.getExtension('WEBGL_debug_renderer_info');
+                      out.renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):''; }
+                    var frames=document.querySelectorAll('iframe');
+                    var caps=[];
+                    for(var i=0;i<frames.length;i++){
+                      var s=frames[i].getAttribute('src')||'';
+                      if(s.indexOf('hcaptcha')<0) continue;
+                      var r=frames[i].getBoundingClientRect();
+                      caps.push(Math.round(r.width)+'x'+Math.round(r.height)+' '+s.slice(0,60));
+                    }
+                    out.hcaptcha=caps;
+                  }catch(e){ out.error=String(e); }
+                  return JSON.stringify(out);
+                })()
+            """.trimIndent()
+            webView.evaluateJavascript(envScript) { rawEnv ->
+            val env = unquoteJsResult(rawEnv ?: "")
             val meta = buildString {
                 appendLine("url=" + webView.url.orEmpty())
                 appendLine("title=" + webView.title.orEmpty())
                 appendLine("purchase_bytes=" + purchase.length)
                 appendLine("page_bytes=" + page.length)
                 appendLine("captured_at=$stamp")
+                appendLine("env=$env")
             }
             runCatching { File(dir, "meta_$stamp.txt").writeText(meta) }
             onDone(
                 "已保存：整页 ${page.length / 1024}KB + 购买区 ${purchase.length / 1024}KB\n" +
                     "路径：${dir.absolutePath}",
             )
+            }
         }
     }
 }

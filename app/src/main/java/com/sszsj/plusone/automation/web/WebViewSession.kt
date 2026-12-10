@@ -37,7 +37,7 @@ class WebViewSession(
             domStorageEnabled = true
             databaseEnabled = true
             // 直接设标准 Chrome UA，而不是从默认值里删 "; wv"
-            userAgentString = UserAgents.STANDARD_CHROME_MOBILE
+            userAgentString = UserAgents.realUa(context)
             // 关键：不要强制宽视口。
             // useWideViewPort 会把没有 / 忽略 meta viewport 的站点按 ~980px 排版再缩放，
             // 于是 GOG 那种"居中一张登录卡"的页面在手机上就变成屏幕中间一个小框。

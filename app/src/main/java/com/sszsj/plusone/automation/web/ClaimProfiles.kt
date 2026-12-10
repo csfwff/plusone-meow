@@ -60,9 +60,9 @@ object ClaimProfiles {
         ClaimProfile(
             id = "itch",
             label = "itch.io",
-            ctaTexts = listOf("Download", "下载", "Download or claim", "Claim"),
-            confirmTexts = listOf("Claim", "领取", "Download", "No thanks, just take me to the downloads"),
-            successTexts = listOf("You own this", "已拥有"),
+            ctaTexts = listOf("Download or claim", "Download Now", "Download now", "Download", "下载", "Claim", "Claim game"),
+            confirmTexts = listOf("No thanks, just take me to the downloads", "No thanks", "Claim game", "Claim"),
+            successTexts = listOf("You claimed this game", "now linked to your account", "You own this", "已拥有"),
             ownedTexts = listOf("You own this", "已拥有", "owned"),
         ),
         ClaimProfile(

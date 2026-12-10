@@ -201,6 +201,25 @@ F2P 那条路的实测：
 目前只有代码与配置到位，**没有真机跑通过一次**——不假装它能用。
 
 
+### 4.7.1 itch.io 领取：真机确认的**三步链**
+
+2026-12-10 实测（`garagemonke.itch.io/rulebound`、`galengames.itch.io/academy-carols`）：
+
+| 步骤 | 页面 | 要点的东西 |
+|---|---|---|
+| 1 | 游戏页 | `Download or claim`（有的游戏是 `Download Now`） |
+| 2 | 支持页（name your own price） | `No thanks, just take me to the downloads` |
+| 3 | 下载页 | `Claim game` ← **真正的入账动作** |
+
+实现要点：
+
+* 每步都是**整页跳转**，所以二次点击改成按时间轮询（最长 15s、最多 4 次），不要求有 modal；
+* 成功判据两条：页面出现 `You claimed this game` / `This page is linked to the account`，
+  或 URL 已到 `/download`（有的条目只提供下载，不进入库）；
+* 观察窗口放宽到 25s——三步跳转本来就慢。
+
+**验证**：Rulebound 领取成功（页面显示 `The game is now linked to your account`）；
+Dual Chroma 走到下载页。App 内报「授权已添加」。
 ### 4.8 账号与登录（一个地方管五个平台）
 
 设置 → 「账号与登录」进入，或直接 `plusone://accounts`。

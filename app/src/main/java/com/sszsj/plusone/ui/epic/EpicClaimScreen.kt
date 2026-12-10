@@ -138,7 +138,7 @@ fun EpicClaimScreen(
                 }
             }
 
-            com.sszsj.plusone.ui.components.WebLoadingBar(progress)
+            com.sszsj.plusone.ui.components.WebLoadingBar(progress, forceVisible = running)
 
             AndroidView(
                 modifier = Modifier

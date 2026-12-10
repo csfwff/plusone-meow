@@ -69,27 +69,46 @@ class WebClaimFlow(
         return observe(onStep)
     }
 
+    private val chainTimeoutMillis = 15_000L
+    private val observeTimeoutMillis = 25_000L
+    private val maxChainClicks = 4
+
     /**
-     * 点击主按钮之后的"第二跳"。
+     * 主按钮之后的**链式**步骤。
      *
-     * 不要求页面上有 modal：itch 点 Download 后跳到的是**整页**的支持/结算页，
-     * 要点的 "No thanks, just take me to the downloads" 是个普通链接；
-     * Epic 那种才是弹窗。所以这里只按文案找、找到就点，最多 3 轮。
+     * itch 实测（2026-12-10）是三步，每步都会整页跳转，中间必须等：
+     * 1. 游戏页「Download or claim」
+     * 2. 支持页「No thanks, just take me to the downloads」
+     * 3. 下载页「Claim game」← 真正的入账动作
+     *
+     * 所以按**时间轮询**，不要求有 modal、也不固定点几次；成功后立刻停手。
      */
     private suspend fun handleDialogSteps(onStep: (String) -> Unit): ClaimOutcome? {
-        repeat(3) {
-            driver.settle(600)
+        val deadline = System.currentTimeMillis() + chainTimeoutMillis
+        var clicks = 0
+        while (System.currentTimeMillis() < deadline) {
+            if (captchaVisible()) {
+                onStep("检测到人机验证，请手动完成")
+                return ClaimOutcome.CaptchaNeeded
+            }
+            if (showsText(profile.successTexts) || showsText(profile.ownedTexts)) return null
+
             val confirm = findByText(profile.confirmTexts)
-            if (confirm.isBlank()) return null
-            onStep("点击「$confirm」…")
-            clickByText(listOf(confirm))
+            if (confirm.isNotBlank() && clicks < maxChainClicks) {
+                onStep("点击「$confirm」…")
+                clickByText(listOf(confirm))
+                clicks++
+                driver.settle(800)
+                continue
+            }
+            driver.settle(400)
         }
         return null
     }
 
     private suspend fun observe(onStep: (String) -> Unit): ClaimOutcome {
         var waited = 0L
-        while (waited < stepTimeoutMillis) {
+        while (waited < observeTimeoutMillis) {
             if (captchaVisible()) {
                 onStep("检测到人机验证，请手动完成")
                 return ClaimOutcome.CaptchaNeeded
@@ -97,6 +116,12 @@ class WebClaimFlow(
             if (hasPasswordField()) {
                 onStep("需要先登录 ${profile.label}")
                 return ClaimOutcome.NeedLogin
+            }
+            // itch 的"入库"最终落在下载页（/download/…）：已经拥有或只能下载的条目都住在那儿，
+            // 不认这一条就会把成功报成"没有可判定的结果"（真机踩过）。
+            if (onDownloadPage()) {
+                onStep("已到下载页，领取完成")
+                return ClaimOutcome.Claimed
             }
             if (showsText(profile.successTexts) || showsText(profile.ownedTexts)) {
                 onStep("已完成")
@@ -113,13 +138,19 @@ class WebClaimFlow(
 
     private suspend fun waitForCta(): String? {
         var waited = 0L
-        while (waited < stepTimeoutMillis) {
+        while (waited < observeTimeoutMillis) {
             val hit = findByText(profile.ctaTexts)
             if (hit.isNotBlank()) return hit
             driver.settle(300)
             waited += 300
         }
         return null
+    }
+
+    /** 当前是否在 itch 的下载页（`/download/…`）。 */
+    private suspend fun onDownloadPage(): Boolean {
+        val script = "(function(){try{return location.href.indexOf('/download')>=0;}catch(e){return false;}})()"
+        return unquoteJsResult(driver.eval(script)).equals("true", ignoreCase = true)
     }
 
     private suspend fun captchaVisible(): Boolean =

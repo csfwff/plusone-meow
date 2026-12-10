@@ -128,7 +128,7 @@ fun GenericClaimScreen(
                 }
             }
 
-            com.sszsj.plusone.ui.components.WebLoadingBar(progress)
+            com.sszsj.plusone.ui.components.WebLoadingBar(progress, forceVisible = running)
 
             AndroidView(
                 // 用 weight 占满剩余空间：fillMaxSize 会把上面的说明卡片挤到可视区外

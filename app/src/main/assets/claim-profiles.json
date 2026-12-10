@@ -3,20 +3,73 @@
     {
       "id": "indiegala",
       "label": "IndieGala",
-      "ctaTexts": ["领取", "免费领取", "Get", "Get it free", "Claim", "Add to library", "Add to account"],
-      "confirmTexts": ["确认", "领取", "Claim", "Confirm", "Add to library", "OK", "是"],
-      "successTexts": ["已在库", "已添加", "成功", "Success", "Added", "already"],
-      "ownedTexts": ["已在库", "已拥有", "In library", "Already", "已在帐号"],
+      "ctaTexts": [
+        "领取",
+        "免费领取",
+        "Get",
+        "Get it free",
+        "Claim",
+        "Add to library",
+        "Add to account"
+      ],
+      "confirmTexts": [
+        "确认",
+        "领取",
+        "Claim",
+        "Confirm",
+        "Add to library",
+        "OK",
+        "是"
+      ],
+      "successTexts": [
+        "已在库",
+        "已添加",
+        "成功",
+        "Success",
+        "Added",
+        "already"
+      ],
+      "ownedTexts": [
+        "已在库",
+        "已拥有",
+        "In library",
+        "Already",
+        "已在帐号"
+      ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal, .popup",
       "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .h-captcha"
     },
     {
       "id": "itch",
       "label": "itch.io",
-      "ctaTexts": ["Download", "下载", "Download or claim", "Claim"],
-      "confirmTexts": ["Claim", "领取", "Download", "No thanks, just take me to the downloads", "No thanks"],
-      "successTexts": ["You own this", "已拥有", "owned"],
-      "ownedTexts": ["You own this", "已拥有", "owned"],
+      "ctaTexts": [
+        "Download or claim",
+        "Download Now",
+        "Download now",
+        "Download",
+        "下载",
+        "Claim",
+        "Claim game"
+      ],
+      "confirmTexts": [
+        "No thanks, just take me to the downloads",
+        "No thanks",
+        "Claim game",
+        "Claim"
+      ],
+      "successTexts": [
+        "You claimed this game",
+        "This page is linked to the account",
+        "now linked to your account",
+        "You own this",
+        "已拥有"
+      ],
+      "ownedTexts": [
+        "You claimed this game",
+        "You own this",
+        "now linked to your account",
+        "已拥有"
+      ],
       "dialogSelector": "[role=\"dialog\"], .modal, .lightbox, #user_access",
       "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .cf-turnstile"
     },
@@ -24,10 +77,34 @@
       "id": "gog",
       "label": "GOG",
       "entryUrl": "https://www.gog.com/",
-      "ctaTexts": ["领取", "免费领取", "立即领取", "Get it free", "Claim", "Add to library", "添加到库"],
-      "confirmTexts": ["确认", "Continue", "Confirm", "Add to library", "OK"],
-      "successTexts": ["已在库", "已添加到库", "In library", "Owned", "感谢"],
-      "ownedTexts": ["已在库", "In library", "Owned"],
+      "ctaTexts": [
+        "领取",
+        "免费领取",
+        "立即领取",
+        "Get it free",
+        "Claim",
+        "Add to library",
+        "添加到库"
+      ],
+      "confirmTexts": [
+        "确认",
+        "Continue",
+        "Confirm",
+        "Add to library",
+        "OK"
+      ],
+      "successTexts": [
+        "已在库",
+        "已添加到库",
+        "In library",
+        "Owned",
+        "感谢"
+      ],
+      "ownedTexts": [
+        "已在库",
+        "In library",
+        "Owned"
+      ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal",
       "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
     }

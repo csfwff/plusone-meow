@@ -15,7 +15,11 @@ import androidx.compose.ui.Modifier
  * 进度 1~99 显示确定进度，0 和 100 都不显示——0 是还没开始，100 是已经结束。
  */
 @Composable
-fun WebLoadingBar(progress: Int, modifier: Modifier = Modifier) {
+fun WebLoadingBar(progress: Int, modifier: Modifier = Modifier, forceVisible: Boolean = false) {
+    if (forceVisible && progress !in 1..99) {
+        LinearProgressIndicator(modifier = modifier.fillMaxWidth())
+        return
+    }
     if (progress in 1..99) {
         LinearProgressIndicator(
             progress = { progress / 100f },

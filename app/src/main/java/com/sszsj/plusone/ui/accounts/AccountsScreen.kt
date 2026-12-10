@@ -146,6 +146,14 @@ private fun AccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // 判不出时把实际的 Cookie 名列出来，方便校准探测规则（只有名字，没有值）
+            if (info.state == AccountState.UNKNOWN && info.cookieNames.isNotEmpty()) {
+                Text(
+                    "已发现 Cookie：" + info.cookieNames.joinToString(", "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Spacer(Modifier.padding(top = 4.dp))
 

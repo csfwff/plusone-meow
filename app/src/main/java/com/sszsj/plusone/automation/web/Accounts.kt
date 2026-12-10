@@ -25,6 +25,8 @@ data class AccountInfo(
     val state: AccountState,
     /** 展示给人看的判定依据，例如「发现 steamLoginSecure」。 */
     val evidence: String,
+    /** 该域名下**实际存在的 Cookie 名**（只列名字，不含值），用于校准探测规则。 */
+    val cookieNames: List<String> = emptyList(),
 )
 
 /** 各平台的登录入口与 Cookie 探测规则。 */
@@ -102,9 +104,17 @@ object Accounts {
             )
         }
 
+        // 同时看首页和登录页两个域：有些平台把会话 Cookie 只写在 login 子域（host-only），
+        // 只查首页会漏（GOG 就是这种嫌疑）。
         val cookie = runCatching {
-            CookieManager.getInstance().getCookie(target.homeUrl)
+            val manager = CookieManager.getInstance()
+            listOf(manager.getCookie(target.homeUrl), manager.getCookie(target.loginUrl))
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .joinToString("; ")
         }.getOrNull().orEmpty()
+
+        val names = cookieNames(cookie)
 
         if (cookie.isBlank()) {
             return AccountInfo(
@@ -133,8 +143,16 @@ object Accounts {
             } else {
                 "有 Cookie 但没有已知的会话名，需点开页面确认"
             },
+            cookieNames = names,
         )
     }
+
+    /** 只取 Cookie 名，不取值——用于校准探测规则，不泄露任何凭证。 */
+    private fun cookieNames(cookieHeader: String): List<String> =
+        cookieHeader.split(';')
+            .mapNotNull { it.substringBefore('=').trim().takeIf(String::isNotBlank) }
+            .distinct()
+            .take(24)
 
     fun inspectAll(): List<AccountInfo> = targets.map { inspect(it) }
 }

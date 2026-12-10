@@ -58,6 +58,7 @@ fun SettingsScreen(
     var showDialog by remember { mutableStateOf<String?>(null) }
 
     val quota = remember { ServiceLocator.steamEngine.quotaSnapshot() }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Scaffold(
         topBar = {
@@ -176,6 +177,20 @@ fun SettingsScreen(
             HorizontalDivider()
 
             OutlinedButton(onClick = onOpenDiagnostics) { Text("打开诊断页") }
+
+            HorizontalDivider()
+
+            SectionTitle("维护")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val f = ServiceLocator.runLog.export(context)
+                    showDialog = "日志已导出（${ServiceLocator.runLog.snapshot().size} 行）\n${f.absolutePath}"
+                }) { Text("导出日志") }
+                OutlinedButton(onClick = {
+                    ServiceLocator.attemptLimiter.reset()
+                    showDialog = "已重置频率限制（同条目冷却 / 平台间隔 / 每小时上限 / 人工标记）"
+                }) { Text("重置频率限制") }
+            }
 
             Text(
                 "喜加一喵 0.6.0 · 自用版\n数据来自公开仓库，不代管账号、不上传 Cookie。",

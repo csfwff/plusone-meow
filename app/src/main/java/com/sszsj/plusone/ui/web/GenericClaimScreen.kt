@@ -68,6 +68,16 @@ fun GenericClaimScreen(
     fun start() {
         val wv = webView ?: return
         val current = profile ?: return
+
+        // 防手滑：同一入口 10 分钟内不重复；上次需人工则 24 小时静默
+        val limiter = com.sszsj.plusone.di.ServiceLocator.attemptLimiter
+        val verdict = limiter.check("web-${current.id}-$url", current.id)
+        if (!verdict.allowed) {
+            com.sszsj.plusone.di.ServiceLocator.runLog.line("限制", verdict.reason)
+            resultText = verdict.reason
+            return
+        }
+
         running = true
         resultText = null
         scope.launch {
@@ -79,7 +89,15 @@ fun GenericClaimScreen(
                 // GOG 这类"横幅在首页"的平台，入口页由配置档指定
                 url = current.entryUrl ?: url,
                 autoEnabled = settings.webAutoClaimEnabled,
-            ) { step -> stepText = step }
+            ) { step ->
+                stepText = step
+                com.sszsj.plusone.di.ServiceLocator.runLog.line("步骤", step)
+            }
+            val ok = outcome is com.sszsj.plusone.automation.steam.ClaimOutcome.Claimed ||
+                outcome is com.sszsj.plusone.automation.steam.ClaimOutcome.AlreadyOwned
+            limiter.record("web-${current.id}-$url", current.id, needsManual = !ok)
+            com.sszsj.plusone.di.ServiceLocator.runLog.line("${current.label} 结果", outcome.describe())
+
             stepText = null
             resultText = outcome.describe()
             running = false

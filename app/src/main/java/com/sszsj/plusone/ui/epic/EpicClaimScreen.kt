@@ -65,6 +65,16 @@ fun EpicClaimScreen(
 
     fun startFlow() {
         val wv = webView ?: return
+
+        // 防手滑：同一款 10 分钟内不重复自动尝试；上次需人工则 24 小时静默
+        val limiter = com.sszsj.plusone.di.ServiceLocator.attemptLimiter
+        val verdict = limiter.check("epic-$slug", "epic")
+        if (!verdict.allowed) {
+            com.sszsj.plusone.di.ServiceLocator.runLog.line("限制", verdict.reason)
+            resultText = verdict.reason
+            return
+        }
+
         running = true
         resultText = null
         scope.launch {
@@ -75,7 +85,15 @@ fun EpicClaimScreen(
             val outcome = flow.claim(
                 productSlug = slug,
                 autoEnabled = settings.epicAutoClaimEnabled,
-            ) { step -> stepText = step.message }
+            ) { step ->
+                stepText = step.message
+                com.sszsj.plusone.di.ServiceLocator.runLog.line("Epic", step.message)
+            }
+            val ok = outcome is com.sszsj.plusone.automation.steam.ClaimOutcome.Claimed ||
+                outcome is com.sszsj.plusone.automation.steam.ClaimOutcome.AlreadyOwned
+            limiter.record("epic-$slug", "epic", needsManual = !ok)
+            com.sszsj.plusone.di.ServiceLocator.runLog.line("Epic 结果", outcome.describe())
+
             stepText = null
             resultText = outcome.describe()
             running = false

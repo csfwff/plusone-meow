@@ -107,6 +107,65 @@
       ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal",
       "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
+    },
+    {
+      "id": "fanatical",
+      "label": "Fanatical",
+      "ctaTexts": [
+        "Add to cart",
+        "Add to basket",
+        "Get free game",
+        "Claim",
+        "Buy now"
+      ],
+      "confirmTexts": [
+        "Continue",
+        "Checkout",
+        "Place order",
+        "Complete order",
+        "Confirm",
+        "Proceed"
+      ],
+      "successTexts": [
+        "Order complete",
+        "Thank you for your order",
+        "Your keys",
+        "orders"
+      ],
+      "ownedTexts": [
+        "Order complete",
+        "Your keys"
+      ],
+      "dialogSelector": "[role=\"dialog\"], .modal",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .cf-turnstile"
+    },
+    {
+      "id": "fab",
+      "label": "Fab",
+      "ctaTexts": [
+        "Add to library",
+        "Add to cart",
+        "Claim",
+        "Get"
+      ],
+      "confirmTexts": [
+        "Continue",
+        "Confirm",
+        "Add to library",
+        "Place order"
+      ],
+      "successTexts": [
+        "In library",
+        "Added to library",
+        "已在库"
+      ],
+      "ownedTexts": [
+        "In library",
+        "Added to library",
+        "已在库"
+      ],
+      "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"]",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
     }
   ]
 }

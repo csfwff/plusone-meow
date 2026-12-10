@@ -41,14 +41,36 @@ class FreebieListViewModel(
     var claimingId by mutableStateOf<String?>(null)
         private set
 
+    /** 下拉刷新/手动刷新共用：刷新期间显示转圈。 */
+    var refreshing by mutableStateOf(false)
+        private set
+
+    /** Steam 已拥有（本地落盘缓存，断网也能标）。 */
+    var ownedIds by mutableStateOf<Set<Long>>(emptySet())
+        private set
+
     init {
         // 注意：这里**不**先灌样例数据。
         // 先灌会让"本地库为空"这个判断永远为假，于是一旦收到 304，
         // 列表就守着样例不放（真机踩过）。样例只在"同步失败且本地为空"时兜底。
         viewModelScope.launch { repository.refresh() }
+        viewModelScope.launch {
+            ownedIds = runCatching { ServiceLocator.ownedProbe.owned() }.getOrNull() ?: emptySet()
+        }
     }
 
-    fun refresh(force: Boolean = false) = viewModelScope.launch { repository.refresh(force) }
+    fun refresh(force: Boolean = false) = viewModelScope.launch {
+        refreshing = true
+        try {
+            repository.refresh(force)
+        } finally {
+            refreshing = false
+        }
+    }
+
+    /** 列表里的"已在库"判断，走本地缓存，不联网。 */
+    fun isOwned(item: FreebieView): Boolean =
+        item.platform == Platform.STEAM && ServiceLocator.ownedProbe.isOwned(item.appId)
 
     fun setQuery(query: String) {
         filter = filter.copy(query = query)
@@ -76,12 +98,33 @@ class FreebieListViewModel(
     /** 单条自动入库：结果一律落成一句人话，成功才改本地状态。 */
     fun autoClaim(item: FreebieView) {
         if (claimingId != null) return
+
+        // 防手滑：同条目冷却 / 同平台间隔 / 每小时上限 / 上次需人工则静默
+        val limiter = ServiceLocator.attemptLimiter
+        val verdict = limiter.check(item.id, item.platform.raw)
+        if (!verdict.allowed) {
+            ServiceLocator.runLog.line("限制", "${item.title}: ${verdict.reason}")
+            claimMessage = verdict.reason
+            return
+        }
+
         claimingId = item.id
         viewModelScope.launch {
+            ServiceLocator.runLog.line(
+                "领取",
+                "开始 ${item.platform.raw} / ${item.title} (app=${item.appId ?: "-"}, sub=${item.subId ?: "-"})",
+            )
             val outcome = steam.claim(item, allowChannelTwo = true)
-            if (outcome is ClaimOutcome.Claimed || outcome is ClaimOutcome.AlreadyOwned) {
-                repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)
-            }
+            val ok = outcome is ClaimOutcome.Claimed || outcome is ClaimOutcome.AlreadyOwned
+            if (ok) repository.setClaimStatus(item.id, ClaimStatus.CLAIMED)
+
+            val needsManual = !ok
+            limiter.record(item.id, item.platform.raw, needsManual)
+            ServiceLocator.runLog.line(
+                "结果",
+                "${item.title}: ${outcome.describe()}${if (needsManual) "（转为人工）" else ""}",
+            )
+
             claimingId = null
             claimMessage = outcome.describe()
         }

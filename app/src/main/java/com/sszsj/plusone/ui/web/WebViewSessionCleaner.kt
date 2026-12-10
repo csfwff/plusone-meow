@@ -14,6 +14,8 @@ object WebViewSessionCleaner {
             Platform.GOG -> listOf("gog.com", "gog-statics.com")
             Platform.ITCH -> listOf("itch.io", "itch.zone")
             Platform.INDIEGALA -> listOf("indiegala.com")
+            Platform.FANATICAL -> listOf("fanatical.com")
+            Platform.FAB -> listOf("fab.com", "epicgames.com")
             Platform.OTHER -> emptyList()
         }
         val context = ServiceLocator.context()

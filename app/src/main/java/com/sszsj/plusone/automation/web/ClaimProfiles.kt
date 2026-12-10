@@ -66,6 +66,24 @@ object ClaimProfiles {
             ownedTexts = listOf("You own this", "已拥有", "owned"),
         ),
         ClaimProfile(
+            id = "fanatical",
+            label = "Fanatical",
+            // 流程未实测：Fanatical 的免费 key 通常要 加购 → 0 元结算 → 邮箱收 key，
+            // 比 itch 重一个量级。这里只保证"认得出按钮就点"，认不出立刻交还用户。
+            ctaTexts = listOf("Add to cart", "Add to basket", "Get free game", "Claim", "Buy now"),
+            confirmTexts = listOf("Continue", "Checkout", "Place order", "Complete order", "Confirm", "Proceed"),
+            successTexts = listOf("Order complete", "Your keys"),
+            ownedTexts = listOf("Order complete", "Your keys"),
+        ),
+        ClaimProfile(
+            id = "fab",
+            label = "Fab",
+            // Fab 是 Epic 的素材市场，同一套 Epic 账号；免费素材同样是"加入库"。
+            ctaTexts = listOf("Add to library", "Add to cart", "Claim", "Get"),
+            confirmTexts = listOf("Continue", "Confirm", "Add to library", "Place order"),
+            successTexts = listOf("In library", "Added to library", "已在库"),
+            ownedTexts = listOf("In library", "Added to library", "已在库"),
+        ),        ClaimProfile(
             id = "gog",
             label = "GOG",
             // GOG 的赠品是首页横幅，不是商品页按钮

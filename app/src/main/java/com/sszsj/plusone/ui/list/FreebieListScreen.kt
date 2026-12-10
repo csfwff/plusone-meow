@@ -244,6 +244,12 @@ fun FreebieListScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            // 下拉刷新：和右上角刷新按钮共用同一个 refreshing 状态
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = vm.refreshing,
+                onRefresh = { vm.refresh(force = true) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
             if (filtered.isEmpty()) {
                 EmptyState(hasAny = items.isNotEmpty())
             } else {
@@ -256,6 +262,7 @@ fun FreebieListScreen(
                             item = item,
                             claiming = vm.claimingId == item.id,
                             autoClaimUnlocked = batchEnabled,
+                            owned = vm.isOwned(item),
                             onClick = { onOpenDetail(item.id) },
                             onAutoClaim = { vm.autoClaim(item) },
                             onOpenUrl = {
@@ -268,6 +275,7 @@ fun FreebieListScreen(
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -364,6 +372,8 @@ fun FreebieCard(
     item: FreebieView,
     claiming: Boolean,
     autoClaimUnlocked: Boolean,
+    /** 来自本地落盘缓存：Steam 库里已有 */
+    owned: Boolean = false,
     onClick: () -> Unit,
     onAutoClaim: () -> Unit,
     onOpenUrl: () -> Unit,

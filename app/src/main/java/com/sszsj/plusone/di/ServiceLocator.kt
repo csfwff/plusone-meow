@@ -64,7 +64,17 @@ object ServiceLocator {
 
     val storeSearch: StoreSearch by lazy { StoreSearch() }
 
-    val ownedProbe: OwnedAppsProbe by lazy { OwnedAppsProbe(steamEndpoint) }
+    val ownedProbe: OwnedAppsProbe by lazy { OwnedAppsProbe(appContext, steamEndpoint) }
+
+    /** 防手滑：同条目冷却、同平台间隔、每小时上限、需人工后 24 小时静默。 */
+    val attemptLimiter: com.sszsj.plusone.automation.AttemptLimiter by lazy {
+        com.sszsj.plusone.automation.AttemptLimiter(appContext)
+    }
+
+    /** 运行日志：每一步做了什么、依据是什么、为什么停下。 */
+    val runLog: com.sszsj.plusone.data.log.RunLog by lazy {
+        com.sszsj.plusone.data.log.RunLog(appContext)
+    }
 
     fun epicConfig() = EpicSelectorsLoader.load(appContext)
 }

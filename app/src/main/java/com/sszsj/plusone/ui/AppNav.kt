@@ -239,6 +239,8 @@ private fun openSmart(
         com.sszsj.plusone.domain.Platform.INDIEGALA -> "indiegala"
         com.sszsj.plusone.domain.Platform.ITCH -> "itch"
         com.sszsj.plusone.domain.Platform.GOG -> "gog"
+        com.sszsj.plusone.domain.Platform.FANATICAL -> "fanatical"
+        com.sszsj.plusone.domain.Platform.FAB -> "fab"
         else -> claimProfileForUrl(url)
     }
     if (profileId != null) {
@@ -264,6 +266,8 @@ private fun claimProfileForUrl(url: String): String? = when {
     url.contains("indiegala.com", ignoreCase = true) -> "indiegala"
     url.contains("itch.io", ignoreCase = true) -> "itch"
     url.contains("gog.com", ignoreCase = true) -> "gog"
+    url.contains("fanatical.com", ignoreCase = true) -> "fanatical"
+    url.contains("fab.com", ignoreCase = true) -> "fab"
     else -> null
 }
 

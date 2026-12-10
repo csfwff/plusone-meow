@@ -294,5 +294,7 @@ private fun platformName(platform: Platform): String = when (platform) {
     Platform.GOG -> "GOG"
     Platform.ITCH -> "itch.io"
     Platform.INDIEGALA -> "IndieGala"
+    Platform.FANATICAL -> "Fanatical"
+    Platform.FAB -> "Fab"
     Platform.OTHER -> "其他"
 }

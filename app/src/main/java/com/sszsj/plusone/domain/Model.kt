@@ -36,6 +36,7 @@ enum class Platform(val raw: String) {
     ITCH("itch"),
     INDIEGALA("indiegala"),
     FANATICAL("fanatical"),
+    STOVE("stove"),
     FAB("fab"),
     OTHER("other");
 
@@ -48,6 +49,7 @@ enum class Platform(val raw: String) {
             "indiegala", "indie gala" -> INDIEGALA
         "fanatical" -> FANATICAL
         "fab", "fab.com" -> FAB
+        "stove", "onstove" -> STOVE
             else -> OTHER
         }
     }

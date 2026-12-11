@@ -16,6 +16,7 @@ object WebViewSessionCleaner {
             Platform.INDIEGALA -> listOf("indiegala.com")
             Platform.FANATICAL -> listOf("fanatical.com")
             Platform.FAB -> listOf("fab.com", "epicgames.com")
+            Platform.STOVE -> listOf("onstove.com")
             Platform.OTHER -> emptyList()
         }
         val context = ServiceLocator.context()

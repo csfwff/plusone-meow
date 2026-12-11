@@ -52,6 +52,7 @@ fun PlatformBadge(platform: Platform) {
         Platform.INDIEGALA -> Color(0xFF1F8A4C) // 绿
         Platform.FANATICAL -> Color(0xFFE0482B) // 橘红
         Platform.FAB -> Color(0xFF5B5BD6)       // 靛蓝
+        Platform.STOVE -> Color(0xFF3A6FD8)     // 蓝
         Platform.OTHER -> Color(0xFF6E6E78)     // 灰
     }
     Pill(platformLabel(platform), bg, Color.White)
@@ -65,6 +66,7 @@ fun platformLabel(platform: Platform): String = when (platform) {
     Platform.INDIEGALA -> "IndieGala"
     Platform.FANATICAL -> "Fanatical"
     Platform.FAB -> "Fab"
+    Platform.STOVE -> "Stove"
     Platform.OTHER -> "其他"
 }
 

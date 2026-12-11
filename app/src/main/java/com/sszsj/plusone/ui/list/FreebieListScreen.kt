@@ -1,6 +1,8 @@
 package com.sszsj.plusone.ui.list
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -389,43 +391,13 @@ fun FreebieCard(
         ) {
             // 没有图就不占位：一排灰方块比没有更难看
             if (!item.imageUrl.isNullOrBlank()) {
-                androidx.compose.foundation.layout.Box(
+                RemoteImage(
+                    url = item.imageUrl,
                     modifier = Modifier
                         .size(96.dp)
                         .clip(RoundedCornerShape(12.dp)),
-                ) {
-                    RemoteImage(
-                        url = item.imageUrl,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    // 角标：本地标记直接压在封面左上角，扫一眼就知道领过没有
-                    if (item.claimStatus != ClaimStatus.UNCLAIMED) {
-                        Text(
-                            text = claimStatusLabel(item.claimStatus),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .background(
-                                    color = if (item.claimStatus == ClaimStatus.CLAIMED) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outline
-                                    },
-                                    shape = RoundedCornerShape(
-                                        topStart = 12.dp,
-                                        bottomEnd = 8.dp,
-                                    ),
-                                )
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
-                        )
-                    }
-                }
+                )
                 Spacer(Modifier.width(12.dp))
-            } else if (item.claimStatus != ClaimStatus.UNCLAIMED) {
-                // 没有封面图时，角标退化成普通标签，别让状态消失
-                Pill2(claimStatusLabel(item.claimStatus))
-                Spacer(Modifier.width(8.dp))
             }
 
             Column(Modifier.weight(1f)) {

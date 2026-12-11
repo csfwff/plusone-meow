@@ -101,6 +101,23 @@ object Accounts {
             cookieNames = listOf("itchio_token", "itchio_csrf_token"),
         ),
         AccountTarget(
+            id = "fanatical",
+            label = "Fanatical",
+            platformName = "fanatical",
+            homeUrl = "https://www.fanatical.com/",
+            loginUrl = "https://www.fanatical.com/en/login",
+            // Cookie 名暂无样本，判不出来会显示"未知"并列出实际存在的名字，便于校准。
+            cookieNames = listOf("session", "token", "spree_user", "fanatical_"),
+        ),
+        AccountTarget(
+            id = "fab",
+            label = "Fab",
+            platformName = "fab",
+            homeUrl = "https://www.fab.com/",
+            // Fab 是 Epic 的素材市场，登录走 Epic SSO；首页上的 Sign in 会自己跳转。
+            loginUrl = "https://www.fab.com/",
+            cookieNames = listOf("EPIC_BEARER_TOKEN", "fab_session", "session"),
+        ),        AccountTarget(
             id = "stove",
             label = "Stove",
             platformName = "stove",

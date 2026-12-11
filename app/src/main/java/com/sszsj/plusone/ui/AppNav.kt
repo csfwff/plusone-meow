@@ -246,6 +246,7 @@ private fun openSmart(
         com.sszsj.plusone.domain.Platform.GOG -> "gog"
         com.sszsj.plusone.domain.Platform.FANATICAL -> "fanatical"
         com.sszsj.plusone.domain.Platform.FAB -> "fab"
+        com.sszsj.plusone.domain.Platform.STOVE -> "stove"
         else -> claimProfileForUrl(realUrl)
     }
     if (profileId != null) {
@@ -273,6 +274,7 @@ private fun claimProfileForUrl(url: String): String? = when {
     url.contains("gog.com", ignoreCase = true) -> "gog"
     url.contains("fanatical.com", ignoreCase = true) -> "fanatical"
     url.contains("fab.com", ignoreCase = true) -> "fab"
+    url.contains("onstove.com", ignoreCase = true) -> "stove"
     else -> null
 }
 

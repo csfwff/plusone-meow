@@ -166,6 +166,34 @@
       ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"]",
       "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
+    },
+    {
+      "id": "stove",
+      "label": "Stove",
+      "ctaTexts": [
+        "Add to Library",
+        "Add to library",
+        "무료"
+      ],
+      "confirmTexts": [
+        "Add to Library",
+        "Add to library",
+        "Confirm",
+        "OK",
+        "확인"
+      ],
+      "successTexts": [
+        "In Library",
+        "In library",
+        "已拥有"
+      ],
+      "ownedTexts": [
+        "In Library",
+        "In library",
+        "已拥有"
+      ],
+      "dialogSelector": "[role=\"dialog\"], .modal, [class*=modal]",
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
     }
   ]
 }

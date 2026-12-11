@@ -76,6 +76,15 @@ object ClaimProfiles {
             ownedTexts = listOf("Order complete", "Your keys"),
         ),
         ClaimProfile(
+            id = "stove",
+            label = "Stove",
+            // 真机抓取（2026-12-11）：Stove 商品页的入库按钮文案是 "Add to Library"，
+            // 已入库的页面显示 "In Library"。只认这两句，认不出就交还用户。
+            ctaTexts = listOf("Add to Library", "Add to library", "무료"),
+            confirmTexts = listOf("Add to Library", "Add to library", "Confirm", "OK", "확인"),
+            successTexts = listOf("In Library", "In library", "已拥有"),
+            ownedTexts = listOf("In Library", "In library", "已拥有"),
+        ),        ClaimProfile(
             id = "fab",
             label = "Fab",
             // Fab 是 Epic 的素材市场，同一套 Epic 账号；免费素材同样是"加入库"。

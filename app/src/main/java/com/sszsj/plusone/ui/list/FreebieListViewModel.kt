@@ -53,7 +53,8 @@ class FreebieListViewModel(
         // 注意：这里**不**先灌样例数据。
         // 先灌会让"本地库为空"这个判断永远为假，于是一旦收到 304，
         // 列表就守着样例不放（真机踩过）。样例只在"同步失败且本地为空"时兜底。
-        viewModelScope.launch { repository.refresh() }
+        ServiceLocator.runLog.line("启动", "数据源=${settings.state.value.repoInput}，本地 ${items.value.size} 条")
+        refresh()
         viewModelScope.launch {
             ownedIds = runCatching { ServiceLocator.ownedProbe.owned() }.getOrNull() ?: emptySet()
         }
@@ -61,8 +62,15 @@ class FreebieListViewModel(
 
     fun refresh(force: Boolean = false) = viewModelScope.launch {
         refreshing = true
+        ServiceLocator.runLog.line("同步", "开始（force=$force）")
         try {
             repository.refresh(force)
+            ServiceLocator.runLog.line(
+                "同步",
+                "完成：${items.value.size} 条，状态=${sync.value::class.simpleName}",
+            )
+        } catch (e: Exception) {
+            ServiceLocator.runLog.line("同步", "失败：${e.message ?: e::class.simpleName}")
         } finally {
             refreshing = false
         }

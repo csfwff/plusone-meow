@@ -53,10 +53,12 @@ class EpicClaimFlow(
     suspend fun claim(
         productSlug: String,
         autoEnabled: Boolean,
+        pageUrl: String = "",
         onStep: (Step) -> Unit,
     ): ClaimOutcome {
         onStep(Step(State.LOADING, "打开商品页…"))
-        driver.load(config.productUrl(productSlug))
+        // slug 解析不到时（GamerPower 的跳转链接）直接用页面 URL：跳转后同样是 Epic 商品页
+        driver.load(if (pageUrl.isNotBlank()) pageUrl else config.productUrl(productSlug))
         driver.settle(config.timeouts.settleMillis)
 
         // 1) 验证码：只看真的渲染出来的 widget
@@ -116,7 +118,7 @@ class EpicClaimFlow(
         //    序列依据 vogler/free-games-claimer 与 Free-Games-Claimer-Remaster 的实测
         handlePostClickSteps(onStep)?.let { return it }
 
-        return observeAfterClick(onStep, config.productUrl(productSlug))
+        return observeAfterClick(onStep, if (pageUrl.isNotBlank()) pageUrl else config.productUrl(productSlug))
     }
 
     /**

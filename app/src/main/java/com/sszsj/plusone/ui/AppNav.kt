@@ -229,9 +229,14 @@ private fun openSmart(
 ) {
     val capture = ServiceLocator.settings.state.value.debugDiagnostics
 
-    val epicSlug = extractEpicSlug(url)
-    if (platform == com.sszsj.plusone.domain.Platform.EPIC && epicSlug != null) {
-        navController.navigate(Routes.epicClaim(epicSlug, url))
+    // 跳转链接（GamerPower 那种）如果以前打开过，直接用记录下来的真实商店页。
+    // 这样 Epic 的 slug 就能解析出来，领取页里的"自动领取"按钮不会消失。
+    val realUrl = com.sszsj.plusone.automation.web.UrlResolver.resolve(ServiceLocator.context(), url)
+
+    // Epic 一律进领取页：slug 解析不出来（GamerPower 跳转链接）时把它置空，
+    // 由领取页直接用 URL 加载——否则会退化成普通网页、没有"自动领取"按钮（用户反馈过）。
+    if (platform == com.sszsj.plusone.domain.Platform.EPIC) {
+        navController.navigate(Routes.epicClaim(extractEpicSlug(realUrl).orEmpty(), realUrl))
         return
     }
 
@@ -241,16 +246,16 @@ private fun openSmart(
         com.sszsj.plusone.domain.Platform.GOG -> "gog"
         com.sszsj.plusone.domain.Platform.FANATICAL -> "fanatical"
         com.sszsj.plusone.domain.Platform.FAB -> "fab"
-        else -> claimProfileForUrl(url)
+        else -> claimProfileForUrl(realUrl)
     }
     if (profileId != null) {
-        navController.navigate(Routes.webClaim(profileId, url))
+        navController.navigate(Routes.webClaim(profileId, realUrl))
         return
     }
 
     navController.navigate(
         Routes.web(
-            url,
+            realUrl,
             when {
                 url.contains("steampowered") -> "Steam"
                 url.contains("epicgames") -> "Epic"

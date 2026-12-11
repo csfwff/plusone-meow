@@ -429,10 +429,11 @@ fun FreebieCard(
                 FreebieMetaLine(item)
             }
 
-            // 操作按钮固定在卡片右侧，不再单独占一行
-            // 操作按钮固定在卡片右侧；已标记（已领取/已忽略）就不再给按钮，
-            // 状态由封面左上角的角标表达
-            if ((item.isWorthClaiming || item.canAutoClaim) && item.claimStatus == ClaimStatus.UNCLAIMED) {
+            // 卡片右侧：已标记 → 盖个章；未标记 → 领取按钮（不压封面图）
+            if (item.claimStatus != ClaimStatus.UNCLAIMED) {
+                Spacer(Modifier.width(10.dp))
+                ClaimStamp(claimStatusLabel(item.claimStatus), item.claimStatus)
+            } else if (item.isWorthClaiming || item.canAutoClaim) {
                 Spacer(Modifier.width(8.dp))
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -486,6 +487,31 @@ fun FreebieCard(
     }
 }
 
+
+/**
+ * 本地标记的"盖章"样式：倾斜描边 + 半透明，放在卡片右侧原来按钮的位置。
+ * 不压封面图（用户要求），像盖在卡片上的橡皮章。
+ */
+@Composable
+private fun ClaimStamp(text: String, status: ClaimStatus) {
+    val color = if (status == ClaimStatus.CLAIMED) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .rotate(-12f)
+            .border(2.dp, color.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = color.copy(alpha = 0.85f),
+        )
+    }
+}
 
 @Composable
 private fun Pill2(text: String) {

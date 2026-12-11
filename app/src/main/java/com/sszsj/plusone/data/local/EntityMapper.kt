@@ -30,6 +30,7 @@ fun FreebieDto.toEntity(now: Long): FreebieEntity {
         isF2pConversion = extra?.isF2pConversion == true,
         claimChannel = ClaimChannel.from(extra?.claimChannel).raw,
         imageUrl = extra?.image?.takeIf { it.isNotBlank() },
+        isMobile = extra?.isMobile == true,
         lastSeen = now,
     )
 }
@@ -55,4 +56,5 @@ fun FreebieEntity.toView(): FreebieView = FreebieView(
     lastSeen = lastSeen,
     rawPlatform = platform,
     imageUrl = imageUrl,
+    isMobile = isMobile,
 )

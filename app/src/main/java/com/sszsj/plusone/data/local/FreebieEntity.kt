@@ -27,6 +27,8 @@ data class FreebieEntity(
     val claimChannel: String,
     /** 封面图 URL，可能为空。 */
     val imageUrl: String? = null,
+    /** 手游赠品（Epic 移动端），WebView 里点不出结果。 */
+    val isMobile: Boolean = false,
     val lastSeen: Long,
     val claimStatus: String = "unclaimed",
 )

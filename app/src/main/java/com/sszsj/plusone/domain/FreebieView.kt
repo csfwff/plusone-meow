@@ -19,6 +19,8 @@ data class FreebieView(
     val subId: String?,
     val originalPrice: String?,
     val isF2pConversion: Boolean,
+    /** 手游赠品（Epic 移动端）：WebView 里点不出结果，只能去移动端领。 */
+    val isMobile: Boolean = false,
     val claimChannel: ClaimChannel,
     val claimStatus: ClaimStatus,
     val lastSeen: Long,

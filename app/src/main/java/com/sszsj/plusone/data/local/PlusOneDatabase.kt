@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [FreebieEntity::class], version = 2, exportSchema = false)
+@Database(entities = [FreebieEntity::class], version = 3, exportSchema = false)
 abstract class PlusOneDatabase : RoomDatabase() {
 
     abstract fun freebieDao(): FreebieDao

@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -388,32 +389,52 @@ fun FreebieCard(
         ) {
             // 没有图就不占位：一排灰方块比没有更难看
             if (!item.imageUrl.isNullOrBlank()) {
-                RemoteImage(
-                    url = item.imageUrl,
+                androidx.compose.foundation.layout.Box(
                     modifier = Modifier
                         .size(96.dp)
                         .clip(RoundedCornerShape(12.dp)),
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                ) {
+                    RemoteImage(
+                        url = item.imageUrl,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    if (item.claimStatus == ClaimStatus.CLAIMED) {
+                    // 角标：本地标记直接压在封面左上角，扫一眼就知道领过没有
+                    if (item.claimStatus != ClaimStatus.UNCLAIMED) {
                         Text(
-                            text = claimStatusLabel(ClaimStatus.CLAIMED),
+                            text = claimStatusLabel(item.claimStatus),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .background(
+                                    color = if (item.claimStatus == ClaimStatus.CLAIMED) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outline
+                                    },
+                                    shape = RoundedCornerShape(
+                                        topStart = 12.dp,
+                                        bottomEnd = 8.dp,
+                                    ),
+                                )
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
                         )
                     }
                 }
+                Spacer(Modifier.width(12.dp))
+            } else if (item.claimStatus != ClaimStatus.UNCLAIMED) {
+                // 没有封面图时，角标退化成普通标签，别让状态消失
+                Pill2(claimStatusLabel(item.claimStatus))
+                Spacer(Modifier.width(8.dp))
+            }
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
 
                 Spacer(Modifier.height(6.dp))
 
@@ -424,7 +445,8 @@ fun FreebieCard(
                     PlatformBadge(item.platform)
                     FreeTypeBadge(item.freeType)
                     if (item.isF2pConversion) {
-                        Pill2("F2P 转付费")
+                        // 短标签：写全「F2P 转付费」会把这一行挤到换行
+                        Pill2("F2P")
                     }
                     if (item.isMobile) {
                         Pill2("手游")
@@ -436,7 +458,9 @@ fun FreebieCard(
             }
 
             // 操作按钮固定在卡片右侧，不再单独占一行
-            if (item.isWorthClaiming || item.canAutoClaim) {
+            // 操作按钮固定在卡片右侧；已标记（已领取/已忽略）就不再给按钮，
+            // 状态由封面左上角的角标表达
+            if ((item.isWorthClaiming || item.canAutoClaim) && item.claimStatus == ClaimStatus.UNCLAIMED) {
                 Spacer(Modifier.width(8.dp))
                 Column(
                     horizontalAlignment = Alignment.End,

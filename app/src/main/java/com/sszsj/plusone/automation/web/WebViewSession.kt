@@ -74,15 +74,6 @@ class WebViewSession(
                 android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
         webView.setBackgroundColor(android.graphics.Color.WHITE)
-        // 首屏之前保持不可见。Compose 画的加载提示**盖不到** native WebView 之上，
-        // 让 WebView 先隐身，加载层才透得出来；页面就绪后再显示（真机踩过：白屏十几秒没反馈）。
-        webView.visibility = android.view.View.INVISIBLE
-        // 保险丝：万一某个页面永远等不到 onPageFinished（挂住/被墙），30 秒后强制显示，
-        // 免得用户一直盯着"正在加载页面…"却什么也做不了。
-        webView.postDelayed(
-            { runCatching { webView.visibility = android.view.View.VISIBLE } },
-            30_000L,
-        )
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -93,7 +84,6 @@ class WebViewSession(
                 // 不过滤掉的话，"加载中"状态一上来就被关掉，进度条永远不显示（真机踩过）。
                 if (target.startsWith("about:", ignoreCase = true) || target.isBlank()) return
                 android.util.Log.d("PlusOneWeb", "finished: $target")
-                view?.visibility = android.view.View.VISIBLE
                 onPageFinished(target)
             }
         }

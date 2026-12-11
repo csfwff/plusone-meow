@@ -118,6 +118,7 @@ fun WebScreen(
                 .padding(padding),
         ) {
             WebLoadingBar(progress)
+            com.sszsj.plusone.ui.components.WebLoadingHint(visible = !pageFinished)
             AndroidView(
                 modifier = Modifier
                     .fillMaxWidth()

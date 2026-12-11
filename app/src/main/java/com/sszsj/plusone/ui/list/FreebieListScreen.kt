@@ -426,6 +426,9 @@ fun FreebieCard(
                     if (item.isF2pConversion) {
                         Pill2("F2P 转付费")
                     }
+                    if (item.isMobile) {
+                        Pill2("手游")
+                    }
                 }
 
                 Spacer(Modifier.height(6.dp))

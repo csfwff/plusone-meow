@@ -101,6 +101,17 @@ object Accounts {
             cookieNames = listOf("itchio_token", "itchio_csrf_token"),
         ),
         AccountTarget(
+            id = "stove",
+            label = "Stove",
+            platformName = "stove",
+            homeUrl = "https://store.onstove.com/",
+            loginUrl = "https://accounts.onstove.com/auth/login",
+            // Cookie 名还没有真机样本，先只做"有/无该域名 Cookie"的判断，
+            // 判不出来会显示"未知"而不是瞎猜已登录。
+            // 真机实测（2026-12-11）：登录后出现 SUAT / SURT（access + refresh token），
+            // 之前猜的 STOVE_/sid/session 一个都没出现。
+            cookieNames = listOf("SUAT", "SURT", "RFT"),
+        ),        AccountTarget(
             id = "indiegala",
             label = "IndieGala",
             platformName = "indiegala",

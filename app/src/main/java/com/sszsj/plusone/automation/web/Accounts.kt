@@ -120,6 +120,14 @@ object Accounts {
             // 另有 fab_csrftoken（CSRF，匿名也有，不能当判据）。
             cookieNames = listOf("fab_sessionid"),
         ),        AccountTarget(
+            id = "unity",
+            label = "Unity",
+            platformName = "unity",
+            homeUrl = "https://assetstore.unity.com/",
+            loginUrl = "https://id.unity.com/en/login",
+            // Cookie 名暂无样本，判不出来会显示"未知"并列出实际存在的名字（便于校准）。
+            cookieNames = listOf("unity_session", "UNITY_SESSION", "unityid", "UOS"),
+        ),        AccountTarget(
             id = "stove",
             label = "Stove",
             platformName = "stove",

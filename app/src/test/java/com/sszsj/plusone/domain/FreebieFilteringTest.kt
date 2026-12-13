@@ -42,6 +42,21 @@ class FreebieFilteringTest {
     )
 
     @Test
+    fun `未领取的永远排在前面_不受排序方式影响`() {
+        val unclaimedLate = item("u1", "AAA", endAt = now + 9 * 3_600_000L)
+        val claimedEarly = item("c1", "BBB", endAt = now + 60_000L, claimStatus = ClaimStatus.CLAIMED)
+        val ignoredEarly = item("i1", "CCC", endAt = now + 120_000L, claimStatus = ClaimStatus.IGNORED)
+
+        for (sort in SortMode.entries) {
+            val result = FreebieFiltering.apply(
+                listOf(claimedEarly, ignoredEarly, unclaimedLate),
+                FreebieFilter(sort = sort),
+                now,
+            )
+            assertEquals("排序=$sort 时未领取应排第一", "u1", result.first().id)
+        }
+    }
+    @Test
     fun `过期的默认隐藏`() {
         val items = listOf(
             item("a", "Alpha"),

@@ -40,17 +40,21 @@ object FreebieFiltering {
             }
             true
         }
-        return when (filter.sort) {
-            SortMode.ENDING_SOON -> filtered.sortedWith(
-                compareBy(
-                    { it.endAt == null },
-                    { it.endAt ?: Long.MAX_VALUE },
-                ),
+        // 一级排序：**未领取的永远在前面**（已领取/已忽略沉下去）。
+        // 用户要的是"打开就看到还能领的"，所以这一层不跟随排序方式变化，
+        // 二级才按用户选的排序方式排。
+        val unclaimedFirst: Comparator<FreebieView> =
+            compareBy({ it.claimStatus != ClaimStatus.UNCLAIMED })
+        val secondary: Comparator<FreebieView> = when (filter.sort) {
+            SortMode.ENDING_SOON -> compareBy(
+                { it.endAt == null },
+                { it.endAt ?: Long.MAX_VALUE },
             )
 
-            SortMode.NEWEST -> filtered.sortedByDescending { it.fetchedAt ?: 0L }
-            SortMode.TITLE -> filtered.sortedBy { it.title.lowercase() }
+            SortMode.NEWEST -> compareByDescending { it.fetchedAt ?: 0L }
+            SortMode.TITLE -> compareBy { it.title.lowercase() }
         }
+        return filtered.sortedWith(unclaimedFirst.then(secondary))
     }
 
     /** 临期条目：用于顶部红色横幅（<6 小时），不需要任何后台任务。 */

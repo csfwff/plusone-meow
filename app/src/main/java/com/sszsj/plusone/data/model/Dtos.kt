@@ -38,6 +38,8 @@ data class ExtraDto(
     @SerialName("claim_channel") val claimChannel: String? = null,
     /** 手游赠品：GamerPower 的 platforms 里写 Android/iOS。 */
     @SerialName("is_mobile") val isMobile: Boolean = false,
+    /** Unity 这类每周轮换的优惠码，必须带出来给用户下单时输入。 */
+    val coupon: String? = null,
     /** 封面图 URL。采集端给不到就是这个字段缺失，UI 有占位。 */
     val image: String? = null,
 )

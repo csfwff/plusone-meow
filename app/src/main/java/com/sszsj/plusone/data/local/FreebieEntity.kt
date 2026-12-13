@@ -29,6 +29,8 @@ data class FreebieEntity(
     val imageUrl: String? = null,
     /** 手游赠品（Epic 移动端），WebView 里点不出结果。 */
     val isMobile: Boolean = false,
+    /** 需要输入才能 0 元的优惠码（Unity 每周轮换）。 */
+    val coupon: String? = null,
     val lastSeen: Long,
     val claimStatus: String = "unclaimed",
 )

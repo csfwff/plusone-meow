@@ -105,6 +105,8 @@ fun DetailScreen(
                     InfoRow("截止时间", data.endAt?.let { TimeUtil.formatFull(it) } ?: "无")
                     InfoRow("剩余", data.remainingText ?: "—")
                     InfoRow("原价", data.originalPrice ?: "—")
+                    // Unity 那类要输优惠码才 0 元：直接把码摆在详情页，别让人去页面上找
+                    data.coupon?.let { InfoRow("优惠码", it) }
                     InfoRow("来源", data.source.ifBlank { "—" })
                     InfoRow("抓取于", data.fetchedAt?.let { TimeUtil.formatFull(it) } ?: "—")
                     data.appId?.let { InfoRow("App ID", it) }

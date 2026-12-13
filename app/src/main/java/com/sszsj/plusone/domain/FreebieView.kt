@@ -21,6 +21,8 @@ data class FreebieView(
     val isF2pConversion: Boolean,
     /** 手游赠品（Epic 移动端）：WebView 里点不出结果，只能去移动端领。 */
     val isMobile: Boolean = false,
+    /** Unity 等平台的当周优惠码：下单时必须输入，读出来给用户看。 */
+    val coupon: String? = null,
     val claimChannel: ClaimChannel,
     val claimStatus: ClaimStatus,
     val lastSeen: Long,

@@ -50,8 +50,16 @@ data class FreebieView(
      * 所以这里放行 `claimChannel == PAGE`（即采集端只看到免费卡、包号要客户端自己读）的条目，
      * 按钮文案会标明"先校验"。
      */
+    /**
+     * 能不能走**自动入库**。
+     *
+     * 必须限定 Steam：自动入库引擎（addfreelicense + 包号校验）只对 Steam 有效。
+     * 之前没限定，Fab 这种"一手接口 + high 置信度"的条目会错误地出现「入库」按钮，
+     * 点下去却调用 Steam 引擎——那是彻底错的按钮。
+     */
     val canAutoClaim: Boolean
-        get() = freeType == FreeType.KEEP &&
+        get() = platform == Platform.STEAM &&
+            freeType == FreeType.KEEP &&
             !isExpired &&
             claimStatus != ClaimStatus.CLAIMED &&
             (confidence == Confidence.HIGH || claimChannel == ClaimChannel.PAGE)
@@ -64,6 +72,7 @@ data class FreebieView(
     fun autoClaimBlockReason(): String? = when {
         claimStatus == ClaimStatus.CLAIMED -> "你已标记为领取。"
         isExpired -> "条目已过期。"
+        platform != Platform.STEAM -> "只有 Steam 支持自动入库，其它平台请打开领取页。"
         freeType != FreeType.KEEP -> "${freeType.raw} 类型不进入自动入库（只有 keep 可以）。"
         confidence == Confidence.HIGH || claimChannel == ClaimChannel.PAGE -> null
         else -> "没有可用包号，只能手动领取。"

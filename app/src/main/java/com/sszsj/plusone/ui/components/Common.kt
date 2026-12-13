@@ -54,6 +54,8 @@ fun PlatformBadge(platform: Platform) {
         Platform.FAB -> Color(0xFF5B5BD6)       // 靛蓝
         Platform.STOVE -> Color(0xFF3A6FD8)     // 蓝
         Platform.UNITY -> Color(0xFF0E7C86)     // 青
+        Platform.UBISOFT -> Color(0xFF0070FF)   // 亮蓝
+        Platform.MICROSOFT -> Color(0xFF107C10) // Xbox 绿
         Platform.OTHER -> Color(0xFF6E6E78)     // 灰
     }
     Pill(platformLabel(platform), bg, Color.White)
@@ -69,6 +71,8 @@ fun platformLabel(platform: Platform): String = when (platform) {
     Platform.FAB -> "Fab"
     Platform.STOVE -> "Stove"
     Platform.UNITY -> "Unity"
+    Platform.UBISOFT -> "Ubisoft"
+    Platform.MICROSOFT -> "Microsoft"
     Platform.OTHER -> "其他"
 }
 

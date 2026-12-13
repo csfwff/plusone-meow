@@ -38,6 +38,8 @@ enum class Platform(val raw: String) {
     FANATICAL("fanatical"),
     STOVE("stove"),
     UNITY("unity"),
+    UBISOFT("ubisoft"),
+    MICROSOFT("microsoft"),
     FAB("fab"),
     OTHER("other");
 
@@ -52,6 +54,8 @@ enum class Platform(val raw: String) {
         "fab", "fab.com" -> FAB
         "stove", "onstove" -> STOVE
         "unity", "assetstore" -> UNITY
+        "ubisoft", "uplay" -> UBISOFT
+        "microsoft", "xbox", "msstore" -> MICROSOFT
             else -> OTHER
         }
     }

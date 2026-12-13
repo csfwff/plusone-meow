@@ -298,5 +298,7 @@ private fun platformName(platform: Platform): String = when (platform) {
     Platform.FAB -> "Fab"
     Platform.STOVE -> "Stove"
     Platform.UNITY -> "Unity"
+    Platform.UBISOFT -> "Ubisoft"
+    Platform.MICROSOFT -> "Microsoft"
     Platform.OTHER -> "其他"
 }

@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
@@ -67,6 +69,7 @@ import com.sszsj.plusone.ui.components.PlatformBadge
 import com.sszsj.plusone.ui.components.RemoteImage
 import com.sszsj.plusone.ui.components.SyncLine
 import com.sszsj.plusone.ui.components.claimStatusLabel
+import com.sszsj.plusone.ui.components.platformLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,6 +96,7 @@ fun FreebieListScreen(
     }
 
     var showSort by remember { mutableStateOf(false) }
+    var showPlatforms by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -160,30 +164,20 @@ fun FreebieListScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(
-                    selected = vm.filter.platforms.contains(Platform.STEAM),
-                    onClick = { vm.togglePlatform(Platform.STEAM) },
-                    label = { Text("Steam") },
-                )
-                FilterChip(
-                    selected = vm.filter.platforms.contains(Platform.EPIC),
-                    onClick = { vm.togglePlatform(Platform.EPIC) },
-                    label = { Text("Epic") },
-                )
-                FilterChip(
-                    selected = vm.filter.platforms.contains(Platform.GOG),
-                    onClick = { vm.togglePlatform(Platform.GOG) },
-                    label = { Text("GOG") },
-                )
-                FilterChip(
-                    selected = vm.filter.platforms.contains(Platform.ITCH),
-                    onClick = { vm.togglePlatform(Platform.ITCH) },
-                    label = { Text("itch.io") },
-                )
-                FilterChip(
-                    selected = vm.filter.platforms.contains(Platform.INDIEGALA),
-                    onClick = { vm.togglePlatform(Platform.INDIEGALA) },
-                    label = { Text("IndieGala") },
+                // 平台筛选：一个入口 + 多选面板。
+                // 原来是平铺 chip，只放了 5 个平台；现在有 8 个，平铺会挤成一行滚不完。
+                AssistChip(
+                    onClick = { showPlatforms = true },
+                    label = { Text(platformSummary(vm.filter.platforms)) },
+                    leadingIcon = {
+                        if (vm.filter.platforms.isNotEmpty()) {
+                            Icon(
+                                Icons.Default.FilterList,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    },
                 )
                 FilterChip(
                     selected = vm.filter.showExpired,
@@ -313,6 +307,42 @@ fun FreebieListScreen(
         )
     }
 
+    if (showPlatforms) {
+        // 多选平台：一次看全所有平台，还能组合筛选
+        AlertDialog(
+            onDismissRequest = { showPlatforms = false },
+            title = { Text("筛选平台") },
+            text = {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TextButton(onClick = {
+                            vm.setPlatforms(Platform.entries.toSet())
+                        }) { Text("全选") }
+                        TextButton(onClick = { vm.setPlatforms(emptySet()) }) { Text("清空") }
+                    }
+                    Platform.entries.forEach { platform ->
+                        val checked = platform in vm.filter.platforms
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { vm.togglePlatform(platform) }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = { vm.togglePlatform(platform) })
+                            Text(platformLabel(platform))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPlatforms = false }) { Text("完成") }
+            },
+        )
+    }
     vm.claimMessage?.let { message ->
         AlertDialog(
             onDismissRequest = vm::clearClaimMessage,
@@ -511,6 +541,13 @@ private fun ClaimStamp(text: String, status: ClaimStatus) {
             color = color.copy(alpha = 0.85f),
         )
     }
+}
+
+/** 筛选入口上显示的摘要：没选=全部平台；选 1 个=名字；多个=N 个。 */
+private fun platformSummary(selected: Set<Platform>): String = when (selected.size) {
+    0 -> "全部平台"
+    1 -> platformLabel(selected.first())
+    else -> "${platformLabel(selected.first())} 等 ${selected.size} 个"
 }
 
 @Composable

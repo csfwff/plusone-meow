@@ -84,6 +84,11 @@ class FreebieListViewModel(
         filter = filter.copy(query = query)
     }
 
+    /** 整组设置平台筛选（对话框的"全选/清空"用）。 */
+    fun setPlatforms(platforms: Set<Platform>) {
+        filter = filter.copy(platforms = platforms)
+    }
+
     fun togglePlatform(platform: Platform) {
         filter = filter.copy(
             platforms = if (platform in filter.platforms) filter.platforms - platform

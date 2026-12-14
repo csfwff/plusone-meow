@@ -330,17 +330,17 @@ fun FreebieListScreen(
                         }) { Text("全选") }
                         TextButton(onClick = { vm.setPlatforms(emptySet()) }) { Text("清空") }
                     }
-                    Platform.entries.forEach { platform ->
-                        val checked = platform in vm.filter.platforms
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { vm.togglePlatform(platform) }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = checked, onCheckedChange = { vm.togglePlatform(platform) })
-                            Text(platformLabel(platform))
+                    // 平铺成网格：12 个平台一行一个太占地方，chip 三列刚好
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Platform.entries.forEach { platform ->
+                            FilterChip(
+                                selected = platform in vm.filter.platforms,
+                                onClick = { vm.togglePlatform(platform) },
+                                label = { Text(platformLabel(platform)) },
+                            )
                         }
                     }
                 }

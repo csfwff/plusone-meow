@@ -74,7 +74,11 @@ object Accounts {
             platformName = "epic",
             homeUrl = "https://store.epicgames.com/zh-CN/",
             loginUrl = "https://www.epicgames.com/id/login",
-            cookieNames = listOf("EPIC_BEARER_TOKEN", "EPIC_SSO", "EPIC_SESSION_ID"),
+            // 真机实测（2026-12-14）：Epic 把会话 Cookie 换了一批，
+            // EPIC_BEARER_TOKEN 会消失，改由 EPIC_SESSION_AP / EPIC_SSO_RM 表示登录态。
+            cookieNames = listOf(
+                "EPIC_SESSION_AP", "EPIC_SSO_RM", "EPIC_BEARER_TOKEN", "EPIC_SSO",
+            ),
         ),
         AccountTarget(
             id = "gog",

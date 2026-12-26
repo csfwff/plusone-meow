@@ -12,6 +12,9 @@ interface PageDriver {
     /** 打开页面并等待 DOM 可用。 */
     suspend fun load(url: String)
 
+    /** 当前页面地址（主线程读取）。流程用它避免重复加载已打开的页面。 */
+    suspend fun currentUrl(): String
+
     /** 求值一段 JS，返回原始结果字符串（字符串结果会带引号）。 */
     suspend fun eval(script: String): String
 

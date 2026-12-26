@@ -155,6 +155,14 @@ class WebViewPageDriver(private val webView: WebView) : PageDriver {
         settle(500)
     }
 
+    override suspend fun currentUrl(): String {
+        val latch = kotlinx.coroutines.CompletableDeferred<String>()
+        mainHandler.post {
+            latch.complete(webView.url ?: "")
+        }
+        return kotlinx.coroutines.withTimeoutOrNull(2000) { latch.await() } ?: ""
+    }
+
     override suspend fun eval(script: String): String = suspendCancellableCoroutine { continuation ->
         mainHandler.post {
             runCatching {

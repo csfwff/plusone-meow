@@ -25,8 +25,15 @@ class WebClaimFlow(
         autoEnabled: Boolean,
         onStep: (String) -> Unit,
     ): ClaimOutcome {
-        onStep("打开页面…")
-        driver.load(url)
+        // 已经在目标页上就不重新加载——重载一次要十几秒（走代理的重站点），
+        // 而且第二次点「开始领取」多半就是为了重试上一步，页面状态还热着。
+        val current = driver.currentUrl()
+        if (current.isBlank() || !samePage(current, url)) {
+            onStep("打开页面…")
+            driver.load(url)
+        } else {
+            onStep("页面已打开，直接开始…")
+        }
         driver.settle(settleMillis)
 
         if (captchaVisible()) {
@@ -43,7 +50,11 @@ class WebClaimFlow(
         onStep("等待领取按钮…")
         val cta = waitForCta()
         if (cta == null) {
-            if (showsText(profile.ownedTexts)) return ClaimOutcome.AlreadyOwned
+            // 按钮没了（已领取）时，页面往往留着成功文案（GOG 实测：
+            // "Success! Memoria was added to your library."），两个表都查才不误报。
+            if (showsText(profile.ownedTexts) || showsText(profile.successTexts)) {
+                return ClaimOutcome.AlreadyOwned
+            }
             if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
             return ClaimOutcome.NeedManual(
                 "找不到「${profile.ctaTexts.joinToString("/")}」按钮，页面可能改版或需要先登录",
@@ -72,6 +83,21 @@ class WebClaimFlow(
     private val chainTimeoutMillis = 15_000L
     private val observeTimeoutMillis = 25_000L
     private val maxChainClicks = 4
+
+    /**
+     * 两个地址是否指向同一页面。规范化后再比：
+     * 去尾部斜杠、忽略协议差异——`https://www.gog.com/` 和 `https://www.gog.com`
+     * 是同一个页面。路径不同就算不同页（宁可贵一次加载，也别在错误页面上跑流程）。
+     */
+    private fun samePage(a: String, b: String): Boolean {
+        fun norm(u: String): String {
+            var value = u.trim().lowercase()
+            value = value.removePrefix("https://").removePrefix("http://")
+            while (value.endsWith("/")) value = value.dropLast(1)
+            return value
+        }
+        return norm(a) == norm(b)
+    }
 
     /**
      * 主按钮之后的**链式**步骤。

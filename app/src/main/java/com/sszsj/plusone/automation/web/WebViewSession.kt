@@ -163,17 +163,20 @@ class WebViewPageDriver(private val webView: WebView) : PageDriver {
         return kotlinx.coroutines.withTimeoutOrNull(2000) { latch.await() } ?: ""
     }
 
-    override suspend fun eval(script: String): String = suspendCancellableCoroutine { continuation ->
-        mainHandler.post {
-            runCatching {
-                webView.evaluateJavascript(script) { result ->
-                    if (continuation.isActive) continuation.resume(result ?: "null")
+    override suspend fun eval(script: String): String =
+        kotlinx.coroutines.withTimeoutOrNull(EVAL_TIMEOUT) {
+            suspendCancellableCoroutine { continuation ->
+                mainHandler.post {
+                    runCatching {
+                        webView.evaluateJavascript(script) { result ->
+                            if (continuation.isActive) continuation.resume(result ?: "null")
+                        }
+                    }.onFailure {
+                        if (continuation.isActive) continuation.resume("null")
+                    }
                 }
-            }.onFailure {
-                if (continuation.isActive) continuation.resume("null")
             }
-        }
-    }
+        } ?: "null"
 
     override suspend fun settle(millis: Long) {
         kotlinx.coroutines.delay(millis)
@@ -181,5 +184,10 @@ class WebViewPageDriver(private val webView: WebView) : PageDriver {
 
     companion object {
         private const val PAGE_LOAD_TIMEOUT = 20_000L
+        /**
+         * evaluateJavascript 在页面跳转途中可能再也不回调（真机踩过：点了「No thanks」后流程卡死）。
+         * 必须有超时，让轮询继续到下一页，而不是无限挂起。
+         */
+        private const val EVAL_TIMEOUT = 4_000L
     }
 }

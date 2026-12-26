@@ -197,8 +197,8 @@ F2P 那条路的实测：
 * 认不出的状态一律 `NEED_MANUAL`；出现密码框 → `NEED_LOGIN`；出现验证码 widget → `NEED_CAPTCHA`；
 * 开关独立（设置 → 「GOG / IndieGala / itch.io」），默认关闭。
 
-**验证状态**：GOG 横幅需要一个正在进行的赠品才能实测，IndieGala / itch.io 需要先登录。
-目前只有代码与配置到位，**没有真机跑通过一次**——不假装它能用。
+**验证状态**：GOG 横幅（见 4.8.1）与 itch.io（见 4.7.1）已真机跑通；
+IndieGala 需要登录后实测，暂无成功记录。
 
 
 ### 4.7.1 itch.io 领取：真机确认的**三步链**
@@ -209,17 +209,32 @@ F2P 那条路的实测：
 |---|---|---|
 | 1 | 游戏页 | `Download or claim`（有的游戏是 `Download Now`） |
 | 2 | 支持页（name your own price） | `No thanks, just take me to the downloads` |
-| 3 | 下载页 | `Claim game` ← **真正的入账动作** |
+| 3 | 下载页 | `Claim …` 提交按钮 ← **真正的入账动作**（普通游戏是 `Claim game`，Horror Game 是 `Claim Horror Game`） |
 
 实现要点：
 
-* 每步都是**整页跳转**，所以二次点击改成按时间轮询（最长 15s、最多 4 次），不要求有 modal；
-* 成功判据两条：页面出现 `You claimed this game` / `This page is linked to the account`，
-  或 URL 已到 `/download`（有的条目只提供下载，不进入库）；
-* 观察窗口放宽到 25s——三步跳转本来就慢。
+* 每步都是**整页跳转**，按时间轮询；主链窗口 60s、最多 8 次点击；同一文案 3s 内不重复点
+  （页面还没跳走时会反复命中同一个按钮，以前会把点击次数耗光）；
+* **成功判据**（一次 JS 求值内同帧判断）：
+  * 页面出现 `You claimed this` / `This page is linked to the account` / `now linked to your account`；
+  * 或 URL 到 `/download/…` **且** `document.readyState !== 'loading'` **且** 没有待点的确认按钮
+    （`confirmTexts` 精确文案，加上 `confirmSelector` 结构定位）。
+  **不能只看 URL**：2026-12-26 实测从 No thanks 跳到下载页后 URL 先变，`Claim game` 要过 31s 才出现，
+  旧逻辑在它出现前就报「授权已添加」——实际根本没入库；
+* itch 的确认按钮文案**随项目类型变**：见过 `Claim game` 和 `Claim Horror Game`（Hotdog Killer）。
+  所以除文案外还按结构找 `form[action*="claim-key"] button`（`confirmSelector`）；
+* `evaluateJavascript` 在页面跳转途中可能不再回调（点了 No thanks 后卡死过一次）→ 4s 超时返回 `null`，
+  继续轮询下一页；观察窗 25s。
 
 **验证**：Rulebound 领取成功（页面显示 `The game is now linked to your account`）；
 Dual Chroma 走到下载页。App 内报「授权已添加」。
+
+**2026-12-26 真机复测**：Madness Inside 完整走通
+`Download or claim` → `No thanks, just take me to the downloads` →（约 31 秒后）`Claim …` → 
+页面显示 `You claimed this game` / `This page is linked to the account 954679574`。
+同日 Hotdog Killer 走了同一条链，并暴露了 `Claim Horror Game` 变体（按钮文案随项目类型变），
+因此补了 `confirmSelector` 结构定位；复测点击 `Claim Horror Game` 成功，
+页面显示 `You claimed this Horror Game`。两个条目都已出现在 itch.io「My Library → Things you own」。
 ### 4.8 账号与登录（一个地方管五个平台）
 
 设置 → 「账号与登录」进入，或直接 `plusone://accounts`。

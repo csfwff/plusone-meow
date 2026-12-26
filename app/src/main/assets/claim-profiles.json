@@ -57,17 +57,19 @@
         "Claim game",
         "Claim"
       ],
+      "confirmSelector": "form[action*=\"claim-key\"] button, form[action*=\"claim-key\"] input[type=\"submit\"]",
       "successTexts": [
-        "You claimed this game",
+        "You claimed this",
         "This page is linked to the account",
         "now linked to your account",
         "You own this",
         "已拥有"
       ],
       "ownedTexts": [
-        "You claimed this game",
-        "You own this",
+        "You claimed this",
+        "This page is linked to the account",
         "now linked to your account",
+        "You own this",
         "已拥有"
       ],
       "dialogSelector": "[role=\"dialog\"], .modal, .lightbox, #user_access",

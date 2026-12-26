@@ -29,6 +29,14 @@ data class ClaimProfile(
     val ctaTexts: List<String>,
     /** 点击后可能出现的弹窗里，确认按钮的文案。 */
     val confirmTexts: List<String> = emptyList(),
+    /**
+     * 确认按钮的结构定位，文案匹配不到时再用。
+     *
+     * itch 下载页的提交按钮文案会随项目类型变：普通游戏是「Claim game」，
+     *  Horror Game 条目是「Claim Horror Game」（2026-12-26 真机踩到，只认文案会把它当成功）。
+     * 但它始终是 form[action*="claim-key"] 里的提交按钮，用结构定位最稳。
+     */
+    val confirmSelector: String? = null,
     /** 领取成功后页面出现的文案。 */
     val successTexts: List<String> = emptyList(),
     /** 已拥有时页面出现的文案。 */
@@ -62,8 +70,9 @@ object ClaimProfiles {
             label = "itch.io",
             ctaTexts = listOf("Download or claim", "Download Now", "Download now", "Download", "下载", "Claim", "Claim game"),
             confirmTexts = listOf("No thanks, just take me to the downloads", "No thanks", "Claim game", "Claim"),
-            successTexts = listOf("You claimed this game", "now linked to your account", "You own this", "已拥有"),
-            ownedTexts = listOf("You own this", "已拥有", "owned"),
+            confirmSelector = "form[action*=\"claim-key\"] button, form[action*=\"claim-key\"] input[type=\"submit\"]",
+            successTexts = listOf("You claimed this", "This page is linked to the account", "now linked to your account", "You own this", "已拥有"),
+            ownedTexts = listOf("You claimed this", "This page is linked to the account", "now linked to your account", "You own this", "已拥有"),
         ),
         ClaimProfile(
             id = "fanatical",

@@ -18,6 +18,14 @@ class WebClaimFlow(
     private val profile: ClaimProfile,
     private val stepTimeoutMillis: Long = 10_000,
     private val settleMillis: Long = 800,
+    // 每一步都是整页跳转；实测慢的时候一次要 7~10 秒（2026-12-26 真机）。
+    // 以前给 15 秒，走到下载页就超时了，于是「Claim game」还没点就被后面的观察逻辑判成成功。
+    private val chainTimeoutMillis: Long = 60_000L,
+    private val observeTimeoutMillis: Long = 25_000L,
+    private val maxChainClicks: Int = 8,
+    // 点了按钮后页面不会立刻跳走，同一文案会在几轮轮询里反复命中。
+    // 不留冷却的话会把点击次数耗在同一个按钮上（实测「No thanks」被连点过两次）。
+    private val sameClickCooldownMillis: Long = 3_000L,
 ) {
 
     suspend fun claim(
@@ -80,10 +88,6 @@ class WebClaimFlow(
         return observe(onStep)
     }
 
-    private val chainTimeoutMillis = 15_000L
-    private val observeTimeoutMillis = 25_000L
-    private val maxChainClicks = 4
-
     /**
      * 两个地址是否指向同一页面。规范化后再比：
      * 去尾部斜杠、忽略协议差异——`https://www.gog.com/` 和 `https://www.gog.com`
@@ -112,29 +116,9 @@ class WebClaimFlow(
     private suspend fun handleDialogSteps(onStep: (String) -> Unit): ClaimOutcome? {
         val deadline = System.currentTimeMillis() + chainTimeoutMillis
         var clicks = 0
+        var lastClickText = ""
+        var lastClickAt = 0L
         while (System.currentTimeMillis() < deadline) {
-            if (captchaVisible()) {
-                onStep("检测到人机验证，请手动完成")
-                return ClaimOutcome.CaptchaNeeded
-            }
-            if (showsText(profile.successTexts) || showsText(profile.ownedTexts)) return null
-
-            val confirm = findByText(profile.confirmTexts)
-            if (confirm.isNotBlank() && clicks < maxChainClicks) {
-                onStep("点击「$confirm」…")
-                clickByText(listOf(confirm))
-                clicks++
-                driver.settle(800)
-                continue
-            }
-            driver.settle(400)
-        }
-        return null
-    }
-
-    private suspend fun observe(onStep: (String) -> Unit): ClaimOutcome {
-        var waited = 0L
-        while (waited < observeTimeoutMillis) {
             if (captchaVisible()) {
                 onStep("检测到人机验证，请手动完成")
                 return ClaimOutcome.CaptchaNeeded
@@ -143,18 +127,63 @@ class WebClaimFlow(
                 onStep("需要先登录 ${profile.label}")
                 return ClaimOutcome.NeedLogin
             }
-            // itch 的"入库"最终落在下载页（/download/…）：已经拥有或只能下载的条目都住在那儿，
-            // 不认这一条就会把成功报成"没有可判定的结果"（真机踩过）。
-            if (onDownloadPage()) {
+            if (showsText(profile.successTexts) || showsText(profile.ownedTexts)) {
+                onStep("已完成")
+                return ClaimOutcome.Claimed
+            }
+
+            val confirm = findConfirm()
+            val now = System.currentTimeMillis()
+            if (confirm.isNotBlank()) {
+                val cooledDown = confirm != lastClickText || now - lastClickAt >= sameClickCooldownMillis
+                if (clicks < maxChainClicks && cooledDown) {
+                    onStep("点击「$confirm」…")
+                    clickByText(listOf(confirm))
+                    clicks++
+                    lastClickText = confirm
+                    lastClickAt = now
+                    driver.settle(800)
+                } else {
+                    // 按钮还在（比如下载页的「Claim game」）就不能算成功，等页面变化
+                    driver.settle(400)
+                }
+                continue
+            }
+
+            // 下载页：只有页面已经解析完、且没有待点的领取按钮，才算「只能下载、不进入库」的条目。
+            // 只看 URL 会误报：从 No thanks 跳过去时 URL 先变成 /download/…，
+            // 正文里的「Claim game」还没出现就被判了成功（2026-12-26 真机踩过）。
+            if (downloadPageReadyWithoutClaim()) {
                 onStep("已到下载页，领取完成")
                 return ClaimOutcome.Claimed
+            }
+            driver.settle(400)
+        }
+        return null
+    }
+
+    private suspend fun observe(onStep: (String) -> Unit): ClaimOutcome {
+        val deadline = System.currentTimeMillis() + observeTimeoutMillis
+        while (System.currentTimeMillis() < deadline) {
+            if (captchaVisible()) {
+                onStep("检测到人机验证，请手动完成")
+                return ClaimOutcome.CaptchaNeeded
+            }
+            if (hasPasswordField()) {
+                onStep("需要先登录 ${profile.label}")
+                return ClaimOutcome.NeedLogin
             }
             if (showsText(profile.successTexts) || showsText(profile.ownedTexts)) {
                 onStep("已完成")
                 return ClaimOutcome.Claimed
             }
+            // itch 的"入库"最终落在下载页（/download/…）：已经拥有或只能下载的条目都住在那儿。
+            // 但必须先确认页面加载完、且没有「Claim game」这类待点按钮，否则会把"还没点"当成"已完成"。
+            if (downloadPageReadyWithoutClaim()) {
+                onStep("已到下载页，领取完成")
+                return ClaimOutcome.Claimed
+            }
             driver.settle(500)
-            waited += 500
         }
         onStep("点击后没有出现可判定的结果")
         return ClaimOutcome.NeedManual("点击后没有出现可判定的结果，请手动确认是否已领取")
@@ -162,20 +191,75 @@ class WebClaimFlow(
 
     // —— JS 判据 ——
 
+    /**
+     * 找下一步要点的确认按钮。
+     * 先按文案精确匹配（「No thanks…」这类链接）；匹配不到再按结构找（itch 的「Claim …」提交按钮，
+     * 文案会随项目类型变，只认「Claim game」会漏掉「Claim Horror Game」）。
+     */
+    private suspend fun findConfirm(): String {
+        val byText = findByText(profile.confirmTexts)
+        if (byText.isNotBlank()) return byText
+        val selector = profile.confirmSelector ?: return ""
+        if (selector.isBlank()) return ""
+        val script = """
+            (function(sel){
+              try{
+                var nodes=[].slice.call(document.querySelectorAll(sel));
+                for(var i=0;i<nodes.length;i++){
+                  var el=nodes[i];
+                  if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
+                  var r=el.getBoundingClientRect();
+                  if(r.width<=0||r.height<=0) continue;
+                  var st=window.getComputedStyle(el);
+                  if(st && (st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity||'1')<0.1)) continue;
+                  return ((el.innerText||el.textContent||el.value||'')).replace(/\s+/g,' ').trim();
+                }
+                return '';
+              }catch(e){ return ''; }
+            })(${quote(selector)})
+        """.trimIndent()
+        return unquoteJsResult(driver.eval(script))
+    }
+
     private suspend fun waitForCta(): String? {
-        var waited = 0L
-        while (waited < observeTimeoutMillis) {
+        val deadline = System.currentTimeMillis() + observeTimeoutMillis
+        while (System.currentTimeMillis() < deadline) {
             val hit = findByText(profile.ctaTexts)
             if (hit.isNotBlank()) return hit
             driver.settle(300)
-            waited += 300
         }
         return null
     }
 
-    /** 当前是否在 itch 的下载页（`/download/…`）。 */
-    private suspend fun onDownloadPage(): Boolean {
-        val script = "(function(){try{return location.href.indexOf('/download')>=0;}catch(e){return false;}})()"
+    /**
+     * 当前是不是「已经加载完、且没有待点领取按钮」的下载页。
+     *
+     * 三件事必须在**同一次** JS 求值里判断：URL 是 /download/…、文档不再是 loading、
+     * 页面上没有 confirmTexts 里的按钮（例如「Claim game」）。
+     * 分开查会有竞态：确认按钮还没出现时查完「没有」，页面恰好加载完，下一步就误判成功。
+     */
+    private suspend fun downloadPageReadyWithoutClaim(): Boolean {
+        val selector = profile.confirmSelector?.takeIf { it.isNotBlank() }?.let(::quote) ?: "\"\""
+        val script = """
+            (function(words, sel){
+              try{
+                if(location.href.indexOf('/download')<0) return false;
+                if(document.readyState==='loading') return false;
+                var nodes=[].slice.call(document.querySelectorAll('button,[role="button"],a,input[type="submit"],input[type="button"]'));
+                for(var i=0;i<nodes.length;i++){
+                  var el=nodes[i];
+                  if(el.disabled||el.getAttribute('aria-disabled')==='true') continue;
+                  if(sel && el.matches(sel)) return false;
+                  var t=((el.innerText||el.textContent||el.value||'')).replace(/\s+/g,'').trim().toLowerCase();
+                  if(!t) continue;
+                  for(var j=0;j<words.length;j++){
+                    if(t===words[j].replace(/\s+/g,'').toLowerCase()) return false;
+                  }
+                }
+                return true;
+              }catch(e){ return false; }
+            })(${wordsJson(profile.confirmTexts)}, $selector)
+        """.trimIndent()
         return unquoteJsResult(driver.eval(script)).equals("true", ignoreCase = true)
     }
 

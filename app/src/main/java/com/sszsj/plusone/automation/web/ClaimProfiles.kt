@@ -92,17 +92,26 @@ object ClaimProfiles {
             confirmTexts = listOf("Continue", "Confirm", "Add to library", "Place order"),
             successTexts = listOf("In library", "Added to library", "已在库"),
             ownedTexts = listOf("In library", "Added to library", "已在库"),
-        ),        ClaimProfile(
+        ),
+        ClaimProfile(
             id = "gog",
             label = "GOG",
-            // GOG 的赠品是首页横幅，不是商品页按钮
+            // 真机实测（2026-12-26，Memoria）：领取入口是**首页横幅**上的「添加到游戏库」，
+            // 商品详情页上没有这个按钮（在详情页找按钮会报"找不到"）。
+            // 所以不管条目 URL 是什么都从首页进，横幅点击后直接入库。
             entryUrl = "https://www.gog.com/",
             ctaTexts = listOf(
-                "领取", "免费领取", "立即领取", "Get it free", "Claim", "Add to library", "添加到库",
+                "添加到游戏库", "免费领取", "立即领取", "领取",
+                "Claim", "Add to library", "Get it free",
             ),
-            confirmTexts = listOf("确认", "Continue", "Confirm", "Add to library", "OK"),
-            successTexts = listOf("已在库", "已添加到库", "In library", "Owned", "感谢"),
-            ownedTexts = listOf("已在库", "In library", "Owned"),
+            confirmTexts = listOf("确认", "Continue", "Confirm", "Add to library", "OK", "接受"),
+            // 真机实测（2026-12-26）：GOG 点击后横幅区域更新为
+            // "Success! Memoria was added to your library."
+            successTexts = listOf(
+                "was added to your library", "已在库", "已添加到游戏库", "在我的游戏库",
+                "Go to my library", "In library", "Owned",
+            ),
+            ownedTexts = listOf("已在库", "在我的游戏库", "Go to my library", "In library", "Owned"),
         ),
     )
 

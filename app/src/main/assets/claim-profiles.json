@@ -76,37 +76,43 @@
     {
       "id": "gog",
       "label": "GOG",
-      "entryUrl": "https://www.gog.com/",
       "ctaTexts": [
-        "领取",
+        "添加到游戏库",
+        "添加到游戏库",
         "免费领取",
         "立即领取",
-        "Get it free",
+        "领取",
         "Claim",
         "Add to library",
-        "添加到库"
+        "Add to wishlist"
       ],
       "confirmTexts": [
         "确认",
         "Continue",
         "Confirm",
         "Add to library",
-        "OK"
+        "OK",
+        "接受"
       ],
       "successTexts": [
+        "was added to your library",
         "已在库",
-        "已添加到库",
+        "已添加到游戏库",
+        "在我的游戏库",
         "In library",
         "Owned",
-        "感谢"
+        "Go to my library"
       ],
       "ownedTexts": [
         "已在库",
+        "在我的游戏库",
         "In library",
-        "Owned"
+        "Owned",
+        "Go to my library"
       ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"], .modal",
-      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha",
+      "entryUrl": "https://www.gog.com/"
     },
     {
       "id": "fanatical",

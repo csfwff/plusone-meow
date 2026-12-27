@@ -166,7 +166,13 @@ fun EpicClaimScreen(
                     .fillMaxWidth()
                     .weight(1f),
                 factory = { ctx ->
-                    session.create(onProgress = { value -> progress = value }, onPageFinished = { loading = false }).also { created ->
+                    // desktopMode：Epic 领取走桌面版页面（EpicFree 实测路线），
+                    // DOM 稳定且验证码多为复选框；图片挑战仍停手交给人
+                    session.create(
+                        onProgress = { value -> progress = value },
+                        onPageFinished = { loading = false },
+                        desktopMode = true,
+                    ).also { created ->
                         webView = created
                         created.loadUrl(url)
                     }

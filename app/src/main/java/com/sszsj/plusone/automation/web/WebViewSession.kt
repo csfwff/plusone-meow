@@ -30,14 +30,20 @@ class WebViewSession(
     fun create(
         onPageFinished: (String) -> Unit = {},
         onProgress: (Int) -> Unit = {},
+        desktopMode: Boolean = false,
     ): WebView {
         val webView = WebView(context)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            // 直接设标准 Chrome UA，而不是从默认值里删 "; wv"
-            userAgentString = UserAgents.realUa(context)
+            userAgentString = when {
+                // Epic 领取流程用桌面 UA（EpicFree 实测路线）：桌面版商店页 DOM 稳定，
+                // 且 hCaptcha 对桌面页几乎只出「我是人类」复选框；手机 UA 会领到
+                // 图片挑战，而图片挑战在 WebView 里渲染不出来（TRY AGAIN，真机踩过）。
+                desktopMode -> UserAgents.DESKTOP_CHROME
+                else -> UserAgents.realUa(context)
+            }
             // 关键：不要强制宽视口。
             // useWideViewPort 会把没有 / 忽略 meta viewport 的站点按 ~980px 排版再缩放，
             // 于是 GOG 那种"居中一张登录卡"的页面在手机上就变成屏幕中间一个小框。

@@ -6,6 +6,18 @@ import android.webkit.WebSettings
 object UserAgents {
 
     /**
+     * 桌面 Chrome UA：**只给 Epic 领取流程用**。
+     *
+     * EpicFree（github.com/siajdfvty/EpicFree）实测路线：桌面版商店页 DOM 稳定，
+     * 且 hCaptcha 对桌面页几乎只出「我是人类」复选框；手机 UA 会领到图片挑战，
+     * 而图片挑战在 WebView 里渲染不出来。这里声明桌面形态是为了**选择页面变体**，
+     * 不是为了骗过验证码——图片挑战出现时仍然交给人。
+     */
+    const val DESKTOP_CHROME: String =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/131.0.0.0 Safari/537.36"
+
+    /**
      * 备用 UA：只在拿不到系统 UA 时使用。
      *
      * 注意别把它当默认值用——写死一个版本号会制造"身份矛盾"：

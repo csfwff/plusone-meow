@@ -155,7 +155,12 @@ fun GenericClaimScreen(
                     .fillMaxWidth()
                     .weight(1f),
                 factory = { ctx ->
-                    session.create(onProgress = { value -> progress = value }, onPageFinished = { loading = false }).also { created ->
+                    session.create(
+                        onProgress = { value -> progress = value },
+                        onPageFinished = { loading = false },
+                        // 配置档可声明桌面 UA（Fab 走 Epic 结算体系，桌面页更稳）
+                        desktopMode = profile?.desktop == true,
+                    ).also { created ->
                         webView = created
                         created.loadUrl(profile?.entryUrl ?: url)
                     }

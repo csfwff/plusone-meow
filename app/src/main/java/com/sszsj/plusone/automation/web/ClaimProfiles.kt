@@ -43,6 +43,8 @@ data class ClaimProfile(
     val ownedTexts: List<String> = emptyList(),
     /** 弹窗容器特征。 */
     val dialogSelector: String = "[role=\"dialog\"], [aria-modal=\"true\"]",
+    /** 桌面 UA 模式：Fab 与 Epic 同一套结算体系，桌面页更稳。 */
+    val desktop: Boolean = false,
     /** 人机验证特征（只认真正渲染出来的 widget）。 */
     val captchaSelector: String =
         "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha, .h-captcha",

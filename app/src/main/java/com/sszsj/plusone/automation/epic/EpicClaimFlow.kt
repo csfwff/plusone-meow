@@ -332,7 +332,9 @@ class EpicClaimFlow(
         onStep(Step(State.AUTO_CLAIM, "没看到结果，重新加载页面确认…"))
         driver.load(url)
         driver.settle(config.timeouts.settleMillis)
-        val verifyDeadline = System.currentTimeMillis() + config.timeouts.stepMillis
+        // 复查窗口必须比常规步骤宽裕：桌面版页面（走代理）完整渲染要 25 秒以上，
+        // 12 秒根本来不及看到「已在库中」——MV3 实测就是在这里漏判的（入库成功却报失败）。
+        val verifyDeadline = System.currentTimeMillis() + 35_000L
         while (System.currentTimeMillis() < verifyDeadline) {
             if (captchaVisible()) return ClaimOutcome.CaptchaNeeded
             if (showsText(config.texts.success) || looksOwned()) return ClaimOutcome.Claimed

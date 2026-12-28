@@ -173,7 +173,8 @@
         "已在库"
       ],
       "dialogSelector": "[role=\"dialog\"], [aria-modal=\"true\"]",
-      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha"
+      "captchaSelector": "iframe[src*=\"hcaptcha\"], iframe[src*=\"recaptcha\"], .g-recaptcha",
+      "desktop": true
     },
     {
       "id": "stove",

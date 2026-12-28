@@ -2,6 +2,7 @@ package com.sszsj.plusone.automation.epic
 
 import com.sszsj.plusone.automation.steam.ClaimOutcome
 import com.sszsj.plusone.automation.web.PageDriver
+import com.sszsj.plusone.automation.web.samePageUrl
 import com.sszsj.plusone.automation.web.unquoteJsResult
 
 /**
@@ -56,9 +57,16 @@ class EpicClaimFlow(
         pageUrl: String = "",
         onStep: (Step) -> Unit,
     ): ClaimOutcome {
-        onStep(Step(State.LOADING, "打开商品页…"))
         // slug 解析不到时（GamerPower 的跳转链接）直接用页面 URL：跳转后同样是 Epic 商品页
-        driver.load(if (pageUrl.isNotBlank()) pageUrl else config.productUrl(productSlug))
+        val target = if (pageUrl.isNotBlank()) pageUrl else config.productUrl(productSlug)
+        // 已在目标页上就不重新加载——桌面版页面走代理要 25 秒+，重试时重载纯属浪费
+        val current = driver.currentUrl()
+        if (current.isBlank() || !samePageUrl(current, target)) {
+            onStep(Step(State.LOADING, "打开商品页…"))
+            driver.load(target)
+        } else {
+            onStep(Step(State.LOADING, "页面已打开，直接开始…"))
+        }
         driver.settle(config.timeouts.settleMillis)
 
         // 1) 验证码：只看真的渲染出来的 widget

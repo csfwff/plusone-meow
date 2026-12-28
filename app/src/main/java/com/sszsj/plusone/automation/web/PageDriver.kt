@@ -23,6 +23,21 @@ interface PageDriver {
 }
 
 /**
+ * 两个地址是否指向同一页面（流程复用判断用）。
+ * 规范化：小写、去协议、去尾部斜杠——`https://www.gog.com/` 和 `https://www.gog.com` 同页。
+ * 路径不同就算不同页：宁可贵一次加载，也别在错误页面上跑流程。
+ */
+fun samePageUrl(a: String, b: String): Boolean {
+    fun norm(u: String): String {
+        var value = u.trim().lowercase()
+        value = value.removePrefix("https://").removePrefix("http://")
+        while (value.endsWith("/")) value = value.dropLast(1)
+        return value
+    }
+    return norm(a) == norm(b)
+}
+
+/**
  * 把 `evaluateJavascript` 的返回值还原成裸字符串。
  *
  * 它返回的是**JSON 字面量**，所以必须按 JSON 规则解码：`\u003C`（`<`）、`\t`、`\n`、`\"`
